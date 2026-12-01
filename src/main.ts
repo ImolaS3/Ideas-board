@@ -138,7 +138,7 @@ export default class IdeasBoardPlugin extends Plugin {
 			leaf = this.app.workspace.getLeaf("tab");
 			await leaf.setViewState({ type: VIEW_TYPE, active: true });
 		}
-		this.app.workspace.revealLeaf(leaf);
+		await this.app.workspace.revealLeaf(leaf);
 		if (boardId) {
 			const v = this.view();
 			if (!this.store.get(boardId)) { new Notice("Ideas Board: that board no longer exists."); return; }

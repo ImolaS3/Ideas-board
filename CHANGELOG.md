@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Needs Obsidian 1.7.2 or newer. Ideas Board now waits for its tab to finish loading before showing a board.
+
 ## 1.0.0
 
 First public release.
