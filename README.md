@@ -1,8 +1,9 @@
 # Ideas Board
 
-A corkboard for [Obsidian](https://obsidian.md). Put your notes on a board as post-its, add pictures, shapes,
-sketches, task lists and cards, and join them with lines and arrows. It is made for collections of ideas,
-projects and things to try, where you want to see everything at a glance rather than scroll through lists.
+A graphical interface plugin for [Obsidian](https://obsidian.md) to create virtual corkboards to visually
+organise notes, and much more. Put your notes on a board as post-its, add pictures, shapes, sketches, task lists
+and cards, and join them with lines and arrows. It is made for collections of ideas, projects and things to try,
+where you want to see everything at a glance rather than scroll through lists.
 
 Desktop only (macOS, Windows and Linux).
 
