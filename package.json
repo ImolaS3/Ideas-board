@@ -1,0 +1,18 @@
+{
+  "name": "ideas-board",
+  "version": "1.0.0",
+  "description": "An Obsidian plugin: a corkboard of post-its linked to your notes, with shapes, sketches, pictures, task lists and connector lines.",
+  "license": "MIT",
+  "author": "ideas-boarder",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && node esbuild.config.mjs",
+    "test": "esbuild test/harness.ts --bundle --outfile=test/bundle.js --alias:obsidian=./test/shim.ts --format=iife --log-level=warning && node test/run.js test/screenshots"
+  },
+  "devDependencies": {
+    "obsidian": "1.14.4",
+    "esbuild": "0.25.10",
+    "typescript": "5.6.3",
+    "@types/node": "22.10.0"
+  }
+}

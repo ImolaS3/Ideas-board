@@ -1,0 +1,9 @@
+{
+  "id": "ideas-board",
+  "name": "Ideas Board",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "A corkboard of post-its linked to your notes, with boards in tabs.",
+  "author": "ideas-boarder",
+  "isDesktopOnly": true
+}

@@ -1,0 +1,18 @@
+# Changelog
+
+## 1.0.0
+
+First public release.
+
+- Boards in tabs, each saved as one `<Board name>.board.json` file in the vault. Tabs take their board's colour.
+- Post-its linked to notes, with a picture from the note, and a `board` property in the note that opens the board.
+- Task lists, cards, sketches, photos, videos, audio, PDFs, web link previews and 31 basic shapes.
+- Groups: rounded borders round items that resize to fit and move everything inside when dragged.
+- Connector lines and arrows: straight, curved or stepped, with labels and bend points.
+- 20 line types for outlines, connector lines and group borders.
+- Sketch window with pen pressure, basic shapes and undo.
+- Colour schemes for new boards and new post-its (one colour, your own colour squares with saved palettes,
+  or rainbow themes), plus toolbar buttons to recolour existing boards and post-its.
+- Arrange tools: align, space evenly with a chosen gap, same size, auto-arrange, front and back, lock.
+- Folder browser for notes, pictures, videos, sound files and PDFs, with favourites and search.
+- Undo and redo.
