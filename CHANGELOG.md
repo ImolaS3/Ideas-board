@@ -2,6 +2,7 @@
 
 ## 1.0.2
 
+- Fixed: lines now keep the attachment points you chose when a board is loaded again.
 - Tidied the code and styles to follow Obsidian's plugin guidelines.
 - Settings can now be found with Obsidian's settings search.
 - The command that opens the board is now called **Ideas Board: Open**. Any hotkey you set for it still works.

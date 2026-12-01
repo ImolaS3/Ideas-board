@@ -366,7 +366,12 @@ export function normaliseBoard(b: Partial<Board>, s: IdeasBoardSettings): Board 
 	const ids = new Set(out.items.map((i) => i.id));
 	out.connectors = Array.isArray(b.connectors) ? b.connectors.filter((c) => c && c.from && c.to).map((c) => {
 		const d = newConnector({ item: null, x: 0, y: 0 }, { item: null, x: 0, y: 0 });
-		const fix = (e: ConnEnd): ConnEnd => ({ item: e.item && ids.has(e.item) ? e.item : null, x: Number(e.x) || 0, y: Number(e.y) || 0 });
+		const fix = (e: ConnEnd): ConnEnd => {
+			const end: ConnEnd = { item: e.item && ids.has(e.item) ? e.item : null, x: Number(e.x) || 0, y: Number(e.y) || 0 };
+			// keep the chosen attachment point while the item it is on still exists
+			if (end.item && Number.isFinite(e.fx) && Number.isFinite(e.fy)) { end.fx = e.fx; end.fy = e.fy; }
+			return end;
+		};
 		return { ...d, ...c, from: fix(c.from), to: fix(c.to) };
 	}) : [];
 	return out;

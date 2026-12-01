@@ -490,6 +490,13 @@ require('fs').mkdirSync(out, { recursive: true });
   await page.mouse.up();
   let cn = await page.evaluate(() => T.plugin.view().canvas.board.connectors.at(-1));
   ok(cn.from.fx === 0.5 && cn.from.fy === 1 && cn.to.item === cardId && cn.to.fx === 0 && cn.to.fy === 0.5, 'The line leaves from the dot you dragged (bottom middle) and attaches where you let go (left middle)');
+  const reread = await page.evaluate(async (id) => { // read the saved file again, as after a restart
+    await T.plugin.store.flush();
+    const s = new T.plugin.store.constructor(T.app, () => T.plugin.settings);
+    await s.load();
+    return s.sorted().flatMap(b => b.connectors).find(c => c.id === id);
+  }, cn.id);
+  ok(reread && reread.from.fx === 0.5 && reread.from.fy === 1 && reread.to.fx === 0 && reread.to.fy === 0.5, 'The chosen attachment points are still there when the board is loaded again: ' + JSON.stringify(reread && [reread.from, reread.to]));
   const pd = await page.evaluate(() => { const c = T.plugin.view().canvas; const k = c.board.connectors.at(-1); const A = c.item(k.from.item), B = c.item(k.to.item); return { a: [A.x + A.w / 2, A.y + A.h], b: [B.x, B.y + B.h / 2], d: document.querySelector('.ib-conn-line').getAttribute('d') }; });
   const nums = pd.d.match(/-?[\d.]+/g).map(Number);
   ok(Math.abs(nums[0] - pd.a[0]) < 1 && Math.abs(nums[1] - pd.a[1]) < 1 && Math.abs(nums.at(-2) - pd.b[0]) < 1 && Math.abs(nums.at(-1) - pd.b[1]) < 1, 'The line is drawn exactly between those two points');
