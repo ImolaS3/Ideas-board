@@ -1,3 +1,27 @@
+
+
+https://github.com/user-attachments/assets/7dbe6239-63b3-4f7d-8bfa-d9aad8ca6d6e
+
+
+
+https://github.com/user-attachments/assets/e561e525-094b-49b8-a74d-7e570c8ddfce
+
+
+
+https://github.com/user-attachments/assets/adf63f5e-c127-4478-be54-02f96ed5f3c1
+
+
+
+https://github.com/user-attachments/assets/4fd8175d-dfa8-4f05-8ea4-3bd892f7c341
+
+
+
+https://github.com/user-attachments/assets/08ff4a99-0c3b-48cf-8533-c5d4d6052aa9
+
+
+
+https://github.com/user-attachments/assets/f2239bf2-25fc-42ce-8472-ea3bd7103ae7
+
 # Ideas Board
 
 A graphical interface plugin for [Obsidian](https://obsidian.md) to create virtual corkboards to visually
