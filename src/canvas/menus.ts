@@ -5,7 +5,7 @@
  * plus choosing / fitting / adjusting the picture shown on a post-it and ticking task lines.
  */
 import { Menu, Notice } from "obsidian";
-import { Board, BoardItem, Connector, MediaItem, PostIt, TaskItem, uid, GroupItem } from "../types";
+import { BoardItem, Connector, MediaItem, PostIt, TaskItem, uid, GroupItem } from "../types";
 import { BoardPickerModal, ImageChoiceModal, NotePickerModal, pickColour, pickLineType } from "../modals";
 import { lineTypeName } from "../shapes";
 import { groupOf, groupsOf, isGroup } from "./groups";

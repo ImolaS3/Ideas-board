@@ -34,15 +34,15 @@ export class StyleModal extends Modal {
 		new Setting(this.contentEl).setName("Pattern").addDropdown((d) => d
 			.addOption("none", "None").addOption("hatch", "Hatched lines").addOption("cross", "Cross-hatched")
 			.addOption("vertical", "Vertical lines").addOption("horizontal", "Horizontal lines")
-			.setValue(s0.fillPattern).onChange((v) => this.set("fillPattern", v as any)));
+			.setValue(s0.fillPattern).onChange((v) => this.set("fillPattern", v as ItemStyle["fillPattern"])));
 		this.colourRow("Pattern colour", "patternColor");
 		new Setting(this.contentEl).setName("Transparency").setDesc("0% = solid, 100% = see-through")
-			.addSlider((sl) => sl.setLimits(0, 100, 5).setValue(Math.round((1 - s0.opacity) * 100)).setDynamicTooltip()
+			.addSlider((sl) => sl.setLimits(0, 100, 5).setValue(Math.round((1 - s0.opacity) * 100))
 				.onChange((v) => this.set("opacity", 1 - v / 100)));
 		this.contentEl.createEl("h4", { text: "Outline" });
 		this.colourRow("Outline colour", "outline");
 		new Setting(this.contentEl).setName("Thickness").setDesc("In pixels; 0 = no outline")
-			.addSlider((sl) => sl.setLimits(0, 12, 1).setValue(s0.outlineWidth).setDynamicTooltip().onChange((v) => this.set("outlineWidth", v)));
+			.addSlider((sl) => sl.setLimits(0, 12, 1).setValue(s0.outlineWidth).onChange((v) => this.set("outlineWidth", v)));
 		const lt = new Setting(this.contentEl).setName("Line type");
 		const sample = lt.controlEl.createDiv({ cls: "ib-linetype-current" });
 		const showType = () => { sample.empty(); lineSample(sample, s0.outlineType, 2, 110); sample.setAttr("aria-label", lineTypeName(s0.outlineType)); };
@@ -53,13 +53,13 @@ export class StyleModal extends Modal {
 			this.colourRow("Text colour", "textColor");
 			new Setting(this.contentEl).setName("Font").setDesc("Leave blank for Obsidian's normal font")
 				.addText((t) => t.setPlaceholder("e.g. Helvetica Neue").setValue(s0.font).onChange((v) => this.set("font", v.trim())));
-			new Setting(this.contentEl).setName("Size").addSlider((sl) => sl.setLimits(8, 72, 1).setValue(s0.fontSize).setDynamicTooltip().onChange((v) => this.set("fontSize", v)));
+			new Setting(this.contentEl).setName("Size").addSlider((sl) => sl.setLimits(8, 72, 1).setValue(s0.fontSize).onChange((v) => this.set("fontSize", v)));
 			new Setting(this.contentEl).setName("Bold").addToggle((t) => t.setValue(s0.bold).onChange((v) => this.set("bold", v)));
 			new Setting(this.contentEl).setName("Italic").addToggle((t) => t.setValue(s0.italic).onChange((v) => this.set("italic", v)));
 			new Setting(this.contentEl).setName("Across").addDropdown((d) => d.addOption("left", "Left").addOption("center", "Centre").addOption("right", "Right")
-				.setValue(s0.alignH).onChange((v) => this.set("alignH", v as any)));
+				.setValue(s0.alignH).onChange((v) => this.set("alignH", v as ItemStyle["alignH"])));
 			new Setting(this.contentEl).setName("Up and down").addDropdown((d) => d.addOption("top", "Top").addOption("middle", "Middle").addOption("bottom", "Bottom")
-				.setValue(s0.alignV).onChange((v) => this.set("alignV", v as any)));
+				.setValue(s0.alignV).onChange((v) => this.set("alignV", v as ItemStyle["alignV"])));
 		}
 		new Setting(this.contentEl).addButton((b) => b.setButtonText("Done").setCta().onClick(() => this.close()));
 	}

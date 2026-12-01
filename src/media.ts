@@ -3,6 +3,7 @@
  * the camera and microphone, link previews, number prompts and the Sketch drawing window.
  */
 import { App, Modal, Notice, Platform, Setting, normalizePath, requestUrl } from "obsidian";
+import { desktopRequire, toArrayBuffer } from "./desktop";
 import { extsFor } from "./types";
 import { FILES_APP, importFromFinder, pickColour } from "./modals";
 import { SHAPES, scalePath, shapeIcon } from "./shapes";
@@ -17,7 +18,7 @@ const ACCEPT: Record<MediaKind, string> = { photo: "image/*", video: "video/*", 
 export async function saveToVault(app: App, folder: string, name: string, data: ArrayBuffer): Promise<string> {
 	const dir = normalizePath(folder);
 	if (!(await app.vault.adapter.exists(dir))) await app.vault.createFolder(dir).catch(() => {});
-	name = name.replace(/[\\/:*?"<>|#^\[\]]/g, "-");
+	name = name.replace(/[\\/:*?"<>|#^[\]]/g, "-");
 	const dot = name.lastIndexOf(".");
 	const stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
 	let path = normalizePath(`${dir}/${name}`), n = 1;
@@ -34,7 +35,7 @@ function stamp(): string {
 
 /** Copy the newest matching file from a folder on the computer (for example where Snagit saves) into the vault. */
 async function newestRecording(app: App, folder: string, kind: MediaKind, mediaFolder: string): Promise<string | null> {
-	const req = (window as any).require;
+	const req = desktopRequire();
 	if (!req) { new Notice("This only works in the desktop app."); return null; }
 	const fs = req("fs"), path = req("path"), os = req("os");
 	const dir = folder.replace(/^~(?=\/|$)/, os.homedir());
@@ -49,9 +50,7 @@ async function newestRecording(app: App, folder: string, kind: MediaKind, mediaF
 		try { const st = fs.statSync(p); if (st.isFile() && (!best || st.mtimeMs > best.t)) best = { p, t: st.mtimeMs }; } catch { /* skip */ }
 	}
 	if (!best) { new Notice(`No ${LABEL[kind]} files found in ${folder}`); return null; }
-	const buf: Uint8Array = fs.readFileSync(best.p);
-	const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
-	return saveToVault(app, mediaFolder, path.basename(best.p), ab);
+	return saveToVault(app, mediaFolder, path.basename(best.p), toArrayBuffer(fs.readFileSync(best.p)));
 }
 
 /** The pop-up that appears when a Photo / Video / Audio / PDF is dropped: where should it come from? */
@@ -64,11 +63,11 @@ export class MediaSourceModal extends Modal {
 		const k = this.kind;
 		this.titleEl.setText(`Add a ${LABEL[k]}`);
 		this.contentEl.addClass("ib-media-modal");
-		const btn = (text: string, desc: string, fn: () => void) => {
+		const btn = (text: string, desc: string, fn: () => void | Promise<void>) => {
 			const b = this.contentEl.createEl("button", { cls: "ib-media-choice" });
 			b.createDiv({ cls: "ib-media-choice-title", text });
 			b.createDiv({ cls: "ib-media-choice-desc", text: desc });
-			b.addEventListener("click", () => { this.close(); fn(); });
+			b.addEventListener("click", () => { this.close(); void fn(); });
 		};
 		btn("From your vault…", `A ${LABEL[k]} already in Obsidian`, () => new NoteBrowserModal(this.app, (f) => this.onPick(f.path), { kind: k, exts: extsFor(k) }).open());
 		btn(`From ${FILES_APP}…`, `Any ${LABEL[k]} on your computer; a copy goes into ${this.mediaFolder}`, async () => {
@@ -111,7 +110,7 @@ export class RecordModal extends Modal {
 		const row = c.createDiv({ cls: "ib-record-buttons" });
 		try {
 			this.stream = await navigator.mediaDevices.getUserMedia({ video: k !== "audio", audio: k !== "photo" });
-		} catch (e) {
+		} catch {
 			status.setText("Couldn't use the camera or microphone. In macOS System Settings › Privacy & Security, allow Obsidian under Camera and Microphone, then try again.");
 			return;
 		}
@@ -119,16 +118,17 @@ export class RecordModal extends Modal {
 		status.setText(k === "photo" ? "Ready." : "Ready. Press Record to start.");
 		if (k === "photo") {
 			const snap = row.createEl("button", { text: "Take photo", cls: "mod-cta" });
-			snap.addEventListener("click", async () => {
+			const take = async () => {
 				if (!video) return;
-				const cv = document.createElement("canvas");
+				const cv = createEl("canvas");
 				cv.width = video.videoWidth; cv.height = video.videoHeight;
 				cv.getContext("2d")!.drawImage(video, 0, 0);
 				const blob: Blob = await new Promise((r) => cv.toBlob((b) => r(b!), "image/jpeg", 0.92));
 				const p = await saveToVault(this.app, this.mediaFolder, `Photo ${stamp()}.jpg`, await blob.arrayBuffer());
 				this.close();
 				this.onSaved(p);
-			});
+			};
+			snap.addEventListener("click", () => { void take(); });
 		} else {
 			const start = row.createEl("button", { text: "Record", cls: "mod-cta" });
 			const stop = row.createEl("button", { text: "Stop and save" });
@@ -136,7 +136,7 @@ export class RecordModal extends Modal {
 			start.addEventListener("click", () => {
 				this.chunks = [];
 				const types = k === "video" ? ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"] : ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
-				const mime = types.find((t) => (window as any).MediaRecorder?.isTypeSupported?.(t)) ?? "";
+				const mime = types.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
 				this.rec = new MediaRecorder(this.stream!, mime ? { mimeType: mime } : undefined);
 				this.rec.ondataavailable = (e) => { if (e.data.size) this.chunks.push(e.data); };
 				this.rec.onstop = async () => {
@@ -167,12 +167,12 @@ export class RecordModal extends Modal {
 
 /** Asks for a web address. */
 export class UrlModal extends Modal {
-	constructor(app: App, private initial: string, private onDone: (url: string) => void) { super(app); }
+	constructor(app: App, private initial: string, private onDone: (url: string) => void | Promise<void>) { super(app); }
 	/** Build the pop-up. */
 	onOpen() {
 		this.titleEl.setText("Web address");
 		let v = this.initial;
-		const go = () => { if (!v.trim()) return; this.close(); this.onDone(v.trim()); };
+		const go = () => { if (!v.trim()) return; this.close(); void this.onDone(v.trim()); };
 		new Setting(this.contentEl).setName("Address").setDesc("For example: www.bbc.co.uk/news")
 			.addText((t) => { t.setValue(v).onChange((x) => (v = x)); t.inputEl.addClass("ib-link-input"); t.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); }); window.setTimeout(() => t.inputEl.focus(), 0); });
 		new Setting(this.contentEl).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close())).addButton((b) => b.setButtonText("Add").setCta().onClick(go));
@@ -214,11 +214,11 @@ export class NumbersModal extends Modal {
 		this.titleEl.setText(this.heading);
 		const vals = this.fields.map((f) => f.value);
 		const go = () => { if (vals.some((v) => !isFinite(v))) return; this.close(); this.onDone(vals); };
-		this.fields.forEach((f, i) => new Setting(this.contentEl).setName(f.name).setDesc(f.desc ?? "In pixels").addText((t) => {
+		this.fields.forEach((f, i) => { new Setting(this.contentEl).setName(f.name).setDesc(f.desc ?? "In pixels").addText((t) => {
 			t.inputEl.type = "number"; t.setValue(String(f.value)).onChange((v) => (vals[i] = Number(v)));
 			t.inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
 			if (i === 0) window.setTimeout(() => { t.inputEl.focus(); t.inputEl.select(); }, 0);
-		}));
+		}); });
 		new Setting(this.contentEl).addButton((b) => b.setButtonText("Cancel").onClick(() => this.close())).addButton((b) => b.setButtonText(this.button).setCta().onClick(go));
 	}
 	/** Clear the pop-up when it closes. */
@@ -264,7 +264,7 @@ export class SketchModal extends Modal {
 	private viewK = 1; // screen pixels per picture pixel
 	private refreshSize: () => void = () => {};
 
-	constructor(app: App, private width: number, private height: number, private existing: string | null, private onSave: (png: ArrayBuffer) => void) { super(app); }
+	constructor(app: App, private width: number, private height: number, private existing: string | null, private onSave: (png: ArrayBuffer) => void | Promise<void>) { super(app); }
 
 	/** Build the pop-up. */
 	async onOpen() {
@@ -372,7 +372,7 @@ export class SketchModal extends Modal {
 		const foot = c.createDiv({ cls: "ib-sketch-foot" });
 		foot.createSpan({ cls: "ib-sketch-label", text: "Tip: with a tablet pen, pressing harder draws a thicker line (Pen and Brush)." });
 		foot.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
-		foot.createEl("button", { text: "Done", cls: "mod-cta" }).addEventListener("click", () => this.save());
+		foot.createEl("button", { text: "Done", cls: "mod-cta" }).addEventListener("click", () => { void this.save(); });
 	}
 
 	/** Pointer position in canvas pixels. */
@@ -461,8 +461,8 @@ export class SketchModal extends Modal {
 			ctx.restore();
 			return;
 		}
-		const events = (e as any).getCoalescedEvents?.() as PointerEvent[] | undefined;
-		for (const ev of events && events.length ? events : [e]) {
+		const events = e.getCoalescedEvents();
+		for (const ev of events.length ? events : [e]) {
 			const q = { ...this.pos(ev), p: this.pressure(ev) };
 			if (this.last) this.stroke(this.last, q);
 			this.last = q;
@@ -505,7 +505,7 @@ export class SketchModal extends Modal {
 	private async save() {
 		const blob: Blob = await new Promise((r) => this.cv.toBlob((b) => r(b!), "image/png"));
 		this.close();
-		this.onSave(await blob.arrayBuffer());
+		void this.onSave(await blob.arrayBuffer());
 	}
 	/** Clear the pop-up when it closes. */
 	onClose() {

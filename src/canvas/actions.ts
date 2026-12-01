@@ -6,12 +6,12 @@
  * (align, distribute, same size, auto-arrange). Every change takes an undo snapshot first.
  */
 import { Menu, Notice, TFile } from "obsidian";
-import { AUDIO_EXT, Board, BoardItem, Connector, GroupItem, IMAGE_EXT, ItemType, LinkItem, MediaItem, newConnector, newItem, PDF_EXT, PostIt, ShapeKind, SketchItem, TaskItem, uid, VIDEO_EXT } from "../types";
+import { AUDIO_EXT, Board, BoardItem, clone, Connector, GroupItem, IMAGE_EXT, ItemType, LinkItem, MediaItem, newConnector, newItem, PDF_EXT, PostIt, ShapeKind, SketchItem, TaskItem, uid, VIDEO_EXT } from "../types";
 import { BackgroundModal, ConfirmModal, GridModal, LinkModal, NotePickerModal } from "../modals";
 import { StyleModal } from "../styleModal";
-import { between, geometry } from "../connectors";
+import { geometry } from "../connectors";
 import { fetchLinkInfo, MediaSourceModal, NumbersModal, saveToVault, SketchModal, UrlModal } from "../media";
-import { CLIP_MARK, Drag, MEDIA, MIN_H, MIN_W, shared } from "./state";
+import { CLIP_MARK, MEDIA, MIN_H, MIN_W, shared } from "./state";
 import { CanvasRender } from "./render";
 import { groupsOf, isGroup, regroup, setMembers, withMembers } from "./groups";
 
@@ -26,7 +26,7 @@ export abstract class CanvasActions extends CanvasRender {
 	startEdit(id: string, focusField?: string) {
 		const it = this.item(id);
 		if (!it || it.locked || it.type === "group") return;
-		if (it.type === "sketch") return this.openSketch(it);
+		if (it.type === "sketch") { void this.openSketch(it); return; }
 		this.finishEdit();
 		this.snapshot();
 		this.editing = id;
@@ -138,7 +138,7 @@ export abstract class CanvasActions extends CanvasRender {
 		if (it.type === "postit") new NotePickerModal(this.app, (f) => this.linkNote(it.id, f)).open();
 		else if (MEDIA.has(it.type)) this.chooseMedia(it as MediaItem);
 		else if (it.type === "link") this.chooseUrl(it);
-		else if (it.type === "sketch") this.openSketch(it);
+		else if (it.type === "sketch") void this.openSketch(it);
 		else if (it.type === "task") { this.host.history(this.board.id).undo.pop(); this.editing = null; this.startEdit(it.id, `line:${it.lines[0].id}`); this.host.history(this.board.id).undo.pop(); this.snapshotBefore(it.id); }
 		else if (it.type === "card") { this.startEdit(it.id); }
 	}
@@ -180,8 +180,8 @@ export abstract class CanvasActions extends CanvasRender {
 	/** Make sure undo after adding a task removes the whole task, not just the typing. */
 	protected snapshotBefore(id: string) {
 		const h = this.host.history(this.board.id);
-		const state = JSON.parse(JSON.stringify(this.boardState()));
-		state.items = state.items.filter((i: BoardItem) => i.id !== id);
+		const state = clone(this.boardState());
+		state.items = state.items.filter((i) => i.id !== id);
 		h.undo.push(JSON.stringify(state));
 	}
 	/** Add a post-it at a board point, optionally linked to a note or asking which note. */
@@ -258,7 +258,7 @@ export abstract class CanvasActions extends CanvasRender {
 			it.notePath = f.path;
 			if (it.image.mode === "custom" && !it.image.src) it.image.mode = "note";
 			this.commit();
-			this.askPicture(it.id);
+			void this.askPicture(it.id);
 		};
 		if (!where) return doLink();
 		if (where.board.id === this.board.id) {
@@ -288,7 +288,7 @@ export abstract class CanvasActions extends CanvasRender {
 				this.linkNote(p.id, f);
 			} else {
 				const p = this.addPostItAt(x + i * 30, y + i * 30, f.path);
-				if (files.length === 1) this.askPicture(p.id);
+				if (files.length === 1) void this.askPicture(p.id);
 			}
 			i++;
 		}
@@ -378,7 +378,7 @@ export abstract class CanvasActions extends CanvasRender {
 		const items = this.board.items.filter((i) => ids.has(i.id));
 		if (!items.length) return;
 		const conns = this.board.connectors.filter((c) => c.from.item && c.to.item && ids.has(c.from.item) && ids.has(c.to.item));
-		shared.clipboard = { items: JSON.parse(JSON.stringify(items)), connectors: JSON.parse(JSON.stringify(conns)), cut };
+		shared.clipboard = { items: clone(items), connectors: clone(conns), cut };
 		navigator.clipboard?.writeText(CLIP_MARK + uid()).catch(() => {});
 		if (cut) this.deleteItems([...ids]);
 	}
@@ -393,7 +393,7 @@ export abstract class CanvasActions extends CanvasRender {
 		const map = new Map<string, string>();
 		let unlinked = 0;
 		for (const src of clip.items) {
-			const it: BoardItem = JSON.parse(JSON.stringify(src));
+			const it = clone(src);
 			it.id = uid();
 			map.set(src.id, it.id);
 			if (it.type === "postit" && it.notePath && (!clip.cut || this.host.store.findNote(it.notePath))) {
@@ -408,7 +408,7 @@ export abstract class CanvasActions extends CanvasRender {
 			ids.add(it.id);
 		}
 		for (const c of clip.connectors) {
-			const n: Connector = JSON.parse(JSON.stringify(c));
+			const n = clone(c);
 			n.id = uid();
 			n.from.item = map.get(c.from.item!) ?? null;
 			n.to.item = map.get(c.to.item!) ?? null;
@@ -437,15 +437,15 @@ export abstract class CanvasActions extends CanvasRender {
 		if (it.type === "postit") {
 			const f = this.noteFile(it);
 			if (!f) { new NotePickerModal(this.app, (file) => this.linkNote(it.id, file)).open(); return; }
-			this.app.workspace.getLeaf("tab").openFile(f);
+			void this.app.workspace.getLeaf("tab").openFile(f);
 		} else if (MEDIA.has(it.type)) {
 			const m = it as MediaItem;
 			const f = m.src ? this.app.vault.getAbstractFileByPath(m.src) : null;
-			if (f instanceof TFile) this.app.workspace.getLeaf("tab").openFile(f);
+			if (f instanceof TFile) void this.app.workspace.getLeaf("tab").openFile(f);
 			else this.chooseMedia(m);
 		} else if (it.type === "link") {
 			if (!it.url) this.chooseUrl(it); else window.open(it.url);
-		} else if (it.type === "sketch") this.openSketch(it);
+		} else if (it.type === "sketch") void this.openSketch(it);
 		else if (it.type === "group") { this.selected = new Set(it.members.length ? it.members : [it.id]); this.render(); this.host.selectionChanged(); }
 		else this.startEdit(it.id);
 	}

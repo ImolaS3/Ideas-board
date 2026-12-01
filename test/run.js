@@ -905,6 +905,7 @@ require('fs').mkdirSync(out, { recursive: true });
     ok(await page.$$eval('.ib-test-settings .ib-rainbow-opt', e => e.length) >= 8, 'Choosing "Rainbow in turn" shows the rainbow themes');
     await page.click('.ib-test-settings .ib-rainbow-opt[data-theme="ocean"]');
     await page.screenshot({ path: out + '/33-settings-rainbow.png' });
+    ok(await page.$$eval('.ib-test-settings .ib-rainbow-list', e => e.length) === 1 && await page.$$eval('.ib-test-settings .ib-rainbow-opt.is-on', e => e.map(x => x.dataset.theme).join()) === 'ocean', 'Redrawing the settings page keeps one list of rainbow themes, with the chosen one marked');
     await page.click('.ib-test-settings button:has-text("Start again") >> nth=0');
     const oc = await page.evaluate(() => [T.plugin.nextColour('board'), T.plugin.nextColour('board')]);
     ok(oc[0] === '#d8f3f0' && oc[1] === '#bfeae6', 'Rainbow theme colours are used in order from the start: ' + oc.join(', '));

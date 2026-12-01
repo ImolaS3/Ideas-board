@@ -34,7 +34,7 @@ Ideas Board works in Obsidian on the desktop (macOS, Windows and Linux).
 
 ### Open Ideas Board
 
-Click the **sticky-note icon** in the left ribbon, or open the command palette (**Cmd+P** on a Mac, **Ctrl+P** on Windows and Linux) and run **Ideas Board: Open Ideas Board**. Ideas Board opens in a single Obsidian tab, with its own tabs inside for your boards.
+Click the **sticky-note icon** in the left ribbon, or open the command palette (**Cmd+P** on a Mac, **Ctrl+P** on Windows and Linux) and run **Ideas Board: Open**. Ideas Board opens in a single Obsidian tab, with its own tabs inside for your boards.
 
 ### The Home tab
 

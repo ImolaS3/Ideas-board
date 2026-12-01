@@ -4,6 +4,7 @@
  */
 import { App, Modal, TFile, getLinkpath, requestUrl } from "obsidian";
 import { IMAGE_EXT, VIDEO_EXT } from "./types";
+import { desktopRequire, toArrayBuffer } from "./desktop";
 import { saveToVault } from "./media";
 import { FILES_APP } from "./modals";
 
@@ -24,7 +25,7 @@ export async function findNotePictures(app: App, notePath: string): Promise<Note
 	if (!(file instanceof TFile)) return out;
 	const fm = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
 	for (const key of ["cover", "image", "banner", "thumbnail"]) {
-		const v = fm[key];
+		const v: unknown = fm[key];
 		if (typeof v !== "string" || !v.trim()) continue;
 		if (/^https?:\/\//.test(v.trim())) { out.images.push(v.trim()); continue; }
 		const f = app.metadataCache.getFirstLinkpathDest(getLinkpath(v.trim().replace(/^!?\[\[|\]\]$/g, "").split("|")[0]), file.path);
@@ -60,17 +61,12 @@ export async function findNotePictures(app: App, notePath: string): Promise<Note
 /** A picture copied to the clipboard (for example with Cmd+Ctrl+Shift+4, or Copy Image), as PNG bytes. */
 export async function clipboardImage(): Promise<ArrayBuffer | null> {
 	try {
-		const electron = (window as any).require?.("electron");
-		const img = electron?.clipboard?.readImage?.();
-		if (img && !img.isEmpty()) {
-			const buf: Uint8Array = img.toPNG();
-			return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
-		}
+		const img = desktopRequire()?.("electron")?.clipboard?.readImage?.();
+		if (img && !img.isEmpty()) return toArrayBuffer(img.toPNG());
 	} catch { /* fall through */ }
 	try {
-		const items = await (navigator.clipboard as any)?.read?.();
-		for (const it of items ?? []) {
-			const type = it.types.find((t: string) => t.startsWith("image/"));
+		for (const it of await navigator.clipboard.read()) {
+			const type = it.types.find((t) => t.startsWith("image/"));
 			if (type) return await (await it.getType(type)).arrayBuffer();
 		}
 	} catch { /* no permission or nothing there */ }
@@ -80,7 +76,7 @@ export async function clipboardImage(): Promise<ArrayBuffer | null> {
 /** Grab a frame about a second into a video and return it as PNG bytes. */
 export function videoFrame(src: string): Promise<ArrayBuffer | null> {
 	return new Promise((resolve) => {
-		const v = document.createElement("video");
+		const v = createEl("video");
 		v.muted = true; v.preload = "auto"; v.crossOrigin = "anonymous"; v.src = src;
 		const done = (r: ArrayBuffer | null) => { window.clearTimeout(timer); v.removeAttribute("src"); v.load(); resolve(r); };
 		const timer = window.setTimeout(() => done(null), 15000);
@@ -88,12 +84,15 @@ export function videoFrame(src: string): Promise<ArrayBuffer | null> {
 		v.addEventListener("loadeddata", () => { v.currentTime = Math.min(1, (v.duration || 2) / 10); });
 		v.addEventListener("seeked", () => {
 			try {
-				const cv = document.createElement("canvas");
+				const cv = createEl("canvas");
 				const k = Math.min(1, 640 / (v.videoWidth || 640));
 				cv.width = Math.max(1, Math.round((v.videoWidth || 640) * k));
 				cv.height = Math.max(1, Math.round((v.videoHeight || 360) * k));
 				cv.getContext("2d")!.drawImage(v, 0, 0, cv.width, cv.height);
-				cv.toBlob(async (b) => done(b ? await b.arrayBuffer() : null), "image/png");
+				cv.toBlob((b) => {
+					if (b) b.arrayBuffer().then(done, () => done(null));
+					else done(null);
+				}, "image/png");
 			} catch { done(null); }
 		}, { once: true });
 	});
@@ -128,8 +127,8 @@ export class PictureChoiceModal extends Modal {
 			fill(o.createDiv({ cls: "ib-picchoice-pic" }));
 			o.createDiv({ cls: "ib-picchoice-title", text: title });
 			const go = async () => { o.addClass("is-busy"); await pick(); this.close(); };
-			o.addEventListener("click", go);
-			o.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+			o.addEventListener("click", () => { void go(); });
+			o.addEventListener("keydown", (e) => { if (e.key === "Enter") void go(); });
 			return o;
 		};
 		/** Show the first of `srcs` that loads. Returns the one that worked through onOk. */
@@ -157,7 +156,7 @@ export class PictureChoiceModal extends Modal {
 				if (v.kind === "youtube") { img(b, `https://img.youtube.com/vi/${v.id}/hqdefault.jpg`); return; }
 				b.createDiv({ cls: "ib-picchoice-none", text: "Making a thumbnail…" });
 				const src = /^https?:/.test(v.path) ? v.path : this.resolveSrc(v.path);
-				videoFrame(src).then((data) => {
+				void videoFrame(src).then((data) => {
 					b.empty();
 					frame = data;
 					if (data) { const u = pngUrl(data); this.urls.push(u); img(b, u); }

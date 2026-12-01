@@ -5,7 +5,7 @@ organise notes, and much more. Put your notes on a board as post-its, add pictur
 and cards, and join them with lines and arrows. It is made for collections of ideas, projects and things to try,
 where you want to see everything at a glance rather than scroll through lists.
 
-Desktop only (macOS, Windows and Linux).
+Desktop only (macOS, Windows and Linux). Needs Obsidian 1.13.0 or newer.
 
 ## See it in action
 
@@ -86,7 +86,7 @@ Until the plugin is in the Community plugins list:
 3. Copy the `ideas-board` folder into it.
 4. Back in **Settings › Community plugins**, click the refresh icon and turn on **Ideas Board**.
 
-Open a board with the sticky-note icon in the left ribbon, or the command **Ideas Board: Open Ideas Board**.
+Open a board with the sticky-note icon in the left ribbon, or the command **Ideas Board: Open**.
 
 ## Where things are saved
 
@@ -168,6 +168,7 @@ npm test             # screenshots go to test/screenshots/
 | `src/noteBrowser.ts` | Folder browser for choosing notes and files |
 | `src/pictures.ts`, `src/images.ts` | Finding and choosing post-it pictures |
 | `src/media.ts` | Adding files, recording, link previews and the Sketch window |
+| `src/desktop.ts` | Typed access to the desktop-only features (files outside the vault, the picture clipboard) |
 | `src/modals.ts`, `src/styleModal.ts` | Other pop-ups, colour picker and swatches, line type picker, Style |
 | `src/colours.ts`, `src/settingsColours.ts` | Colour schemes for new boards and post-its, and their settings |
 | `src/schemeModal.ts` | The "Board colours" and "Post-it colours" pop-up |

@@ -1,5 +1,6 @@
 /* ---------- app frame ---------- */
-.ib-app { display: flex; flex-direction: column; padding: 0 !important; overflow: hidden; user-select: none; }
+.ib-app { display: flex; flex-direction: column; padding: 0; overflow: hidden; user-select: none; }
+.workspace-leaf-content .view-content.ib-app { padding: 0; }
 .ib-main { flex: 1; display: flex; min-height: 0; position: relative; }
 
 /* ---------- tabs (Chrome style) ---------- */
@@ -48,8 +49,8 @@
 /* ---------- board ---------- */
 .ib-viewport { flex: 1; position: relative; overflow: hidden; background: #8a8f96; outline: none; cursor: default; touch-action: none; }
 .theme-dark .ib-viewport { background: #2b2d31; }
-.ib-viewport.is-space, .ib-viewport.is-space * { cursor: grab !important; }
-.ib-viewport.is-panning, .ib-viewport.is-panning * { cursor: grabbing !important; }
+.ib-app .ib-main .ib-viewport.is-space, .ib-app .ib-main .ib-viewport.is-space * { cursor: grab; }
+.ib-app .ib-main .ib-viewport.is-panning, .ib-app .ib-main .ib-viewport.is-panning * { cursor: grabbing; }
 .ib-viewport.is-dropping { box-shadow: inset 0 0 0 3px var(--interactive-accent); }
 .ib-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .ib-board { position: relative; box-shadow: 0 4px 20px rgba(0,0,0,0.35); }
@@ -107,8 +108,10 @@
 .ib-st-btn:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
 .ib-st-btn svg { width: 14px; height: 14px; }
 .ib-st-text { font-size: var(--font-ui-smaller); }
-.ib-st-zoom { width: 52px; text-align: center; height: 20px !important; padding: 0 2px !important; font-size: var(--font-ui-smaller) !important; }
-.ib-st-num { width: 64px; height: 20px !important; padding: 0 4px !important; font-size: var(--font-ui-smaller) !important; }
+.ib-st-zoom { width: 52px; text-align: center; }
+.ib-app .ib-status input.ib-st-zoom[type="text"] { height: 20px; padding: 0 2px; font-size: var(--font-ui-smaller); }
+.ib-st-num { width: 64px; }
+.ib-app .ib-status input.ib-st-num[type="number"] { height: 20px; padding: 0 4px; font-size: var(--font-ui-smaller); }
 .ib-st-label { color: var(--text-faint); }
 .ib-st-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--background-modifier-border); vertical-align: middle; }
 
@@ -140,11 +143,12 @@
 
 /* ---------- borders, shapes ---------- */
 .ib-border { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
-.ib-shape { box-shadow: none; background: transparent !important; }
+.ib-shape { box-shadow: none; }
+.ib-viewport .ib-item.ib-shape { background: transparent; }
 .ib-shape-svg { position: absolute; overflow: visible; pointer-events: none; filter: drop-shadow(1px 3px 3px rgba(0,0,0,0.25)); }
 .ib-shape-svg path { pointer-events: visiblePainted; }
 .ib-shape-text { justify-content: center; text-align: center; padding: 14% 16%; }
-.ib-shape-hit { pointer-events: stroke !important; }
+.ib-shape-svg path.ib-shape-hit { pointer-events: stroke; }
 
 /* ---------- task ---------- */
 .ib-task-body { position: absolute; inset: 0; padding: 8px 10px; overflow: hidden; display: flex; flex-direction: column; gap: 4px; }
@@ -220,7 +224,7 @@ video.ib-fill-img { pointer-events: auto; background: #000; }
 .ib-record-preview { width: 100%; max-height: 50vh; background: #000; border-radius: 6px; }
 .ib-record-status { font-weight: 600; }
 .ib-record-buttons { display: flex; gap: 8px; justify-content: flex-end; }
-.ib-sketch-modal-wrap { width: auto !important; max-width: 95vw !important; }
+.modal-container .modal.ib-sketch-modal-wrap, .modal.ib-sketch-modal-wrap { width: auto; max-width: 95vw; }
 .ib-sketch-modal { display: flex; flex-direction: column; gap: 8px; user-select: none; }
 .ib-sketch-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .ib-sketch-tool.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
@@ -286,7 +290,7 @@ video.ib-fill-img { pointer-events: auto; background: #000; }
 .ib-conn-del:hover path { stroke: #fff; }
 
 /* ---------- Link to note: folder browser ---------- */
-.ib-notebrowser-wrap { width: min(980px, 94vw) !important; max-width: 94vw !important; }
+.modal-container .modal.ib-notebrowser-wrap, .modal.ib-notebrowser-wrap { width: min(980px, 94vw); max-width: 94vw; }
 .ib-notebrowser { display: flex; gap: 12px; height: min(620px, 72vh); }
 .ib-nb-side { width: 270px; flex-shrink: 0; overflow-y: auto; border-right: 1px solid var(--background-modifier-border); padding-right: 8px; }
 .ib-nb-sec { font-size: var(--font-ui-smaller); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 10px 4px 4px; }
@@ -327,8 +331,10 @@ video.ib-fill-img { pointer-events: auto; background: #000; }
 .ib-tool-field { display: flex; align-items: center; gap: 4px; padding: 2px 4px; color: var(--text-muted); }
 .ib-tool-fieldicon { display: flex; }
 .ib-tool-fieldicon svg { width: 16px; height: 16px; }
-.ib-tool-select { width: auto !important; max-width: 170px; height: 24px !important; font-size: var(--font-ui-smaller) !important; padding: 0 22px 0 6px !important; }
-.ib-tool-num { width: 58px; height: 24px !important; padding: 0 4px !important; font-size: var(--font-ui-smaller) !important; }
+.ib-tool-select { max-width: 170px; }
+.ib-app .ib-toolbar select.ib-tool-select.dropdown { width: auto; height: 24px; font-size: var(--font-ui-smaller); padding: 0 22px 0 6px; }
+.ib-tool-num { width: 58px; }
+.ib-app .ib-toolbar input.ib-tool-num[type="number"] { height: 24px; padding: 0 4px; font-size: var(--font-ui-smaller); }
 /* sketch: size dot and shapes column */
 .ib-sketch-dotbox { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--background-modifier-border); border-radius: 6px; background: repeating-conic-gradient(#e6e6e6 0 25%, #ffffff 0 50%) 0 0 / 10px 10px; overflow: hidden; flex: none; }
 .ib-sketch-dotbox.is-off { opacity: 0.35; }
@@ -340,7 +346,8 @@ video.ib-fill-img { pointer-events: auto; background: #000; }
 .ib-sketch-shapes { display: flex; flex-direction: column; gap: 4px; background: var(--background-secondary); border-radius: 6px; padding: 6px; overflow-y: auto; flex: none; }
 .ib-sketch-shapes-title { font-size: var(--font-ui-smaller); color: var(--text-muted); text-align: center; }
 .ib-sketch-shapes-grid { display: grid; grid-template-columns: repeat(2, 36px); gap: 4px; }
-.ib-sketch-shape { width: 36px; height: 34px; padding: 3px !important; display: flex; align-items: center; justify-content: center; }
+.ib-sketch-shapes-grid button.ib-sketch-shape { padding: 3px; }
+.ib-sketch-shape { width: 36px; height: 34px; display: flex; align-items: center; justify-content: center; }
 .ib-sketch-shape.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
 .ib-sketch-shapes-fill { font-size: var(--font-ui-smaller); display: flex; align-items: center; gap: 2px; white-space: nowrap; }
 /* folder browser for media files */
@@ -363,7 +370,8 @@ video.ib-fill-img { pointer-events: auto; background: #000; }
 .ib-linetype-current { display: flex; align-items: center; margin-right: 8px; color: var(--text-normal); }
 .ib-line-sample { display: block; }
 /* group containers: only the border can be clicked, the inside behaves like the board */
-.ib-item.ib-group { pointer-events: none; background: none !important; box-shadow: none !important; border: none !important; outline: none !important; }
+.ib-item.ib-group { pointer-events: none; }
+.ib-main .ib-viewport .ib-item.ib-group { background: none; box-shadow: none; border: none; outline: none; }
 .ib-group-svg { position: absolute; inset: 0; overflow: visible; }
 .ib-group-hit { pointer-events: stroke; cursor: move; }
 .ib-item.ib-group .ib-handle { pointer-events: auto; }
@@ -396,3 +404,5 @@ video.ib-fill-img { pointer-events: auto; background: #000; }
 input.ib-file-input { display: none; }
 input.ib-link-input[type="text"] { width: 280px; }
 canvas.ib-no-touch { touch-action: none; }
+.ib-rainbow-setting { flex-wrap: wrap; }
+.ib-rainbow-setting .ib-rainbow-list { flex: 1 0 100%; margin: 12px 0 0; }

@@ -23,6 +23,7 @@ HP.setAttr = function (k: string, v: string) { this.setAttribute(k, v); };
 HP.getAttr = function (k: string) { return this.getAttribute(k); };
 HP.hide = function () { this.style.display = "none"; };
 HP.show = function () { this.style.display = ""; };
+(window as any).activeDocument = document;
 (window as any).createDiv = (o?: any) => applyOpts(document.createElement("div"), o);
 (window as any).createEl = (t: string, o?: any) => applyOpts(document.createElement(t), o);
 (window as any).createSpan = (o?: any) => applyOpts(document.createElement("span"), o);
@@ -99,6 +100,9 @@ export class WorkspaceLeaf { view: any = null; container: HTMLElement; construct
 	async setViewState(s: any) { const v = this.ws.factories[s.type](this); this.view = v; this.container.appendChild(v.contentEl); await v.onOpen(); }
 	async openFile(f: TFile) { this.ws.opened.push(f.path); } }
 export class Workspace extends Events {
+	containerEl = document.body;
+	/** The tests always work in the board's tab. Tabs opened for notes have no view here, so they are passed over. */
+	getActiveViewOfType(c: any) { return this.leaves.map((l) => l.view).find((v) => v instanceof c) ?? null; }
 	factories: Record<string, (l: WorkspaceLeaf) => any> = {}; leaves: WorkspaceLeaf[] = []; opened: string[] = []; active: TFile | null = null;
 	getLeavesOfType(t: string) { return this.leaves.filter((l) => l.view?.getViewType() === t); }
 	getLeaf(_: any) { const l = new WorkspaceLeaf(this); this.leaves.push(l); return l; }
@@ -119,7 +123,38 @@ export class Plugin extends Component {
 	registerObsidianProtocolHandler(a: string, f: Function) { this.protocol[a] = f; }
 	async loadData() { return this.data; } async saveData(d: any) { this.data = JSON.parse(JSON.stringify(d)); }
 }
-export class PluginSettingTab { containerEl = document.createElement("div"); constructor(public app: App, _p: any) {} }
+/**
+ * Settings drawn from getSettingDefinitions(). As in Obsidian, update() reuses the row of a setting that has
+ * the same name in the same group: it runs the row's clean-up function and empties its controls, nothing else.
+ */
+export class PluginSettingTab {
+	containerEl = document.createElement("div");
+	private rows = new Map<string, { row: Setting; cleanup?: () => void }>();
+	constructor(public app: App, _p: any) {}
+	getSettingDefinitions(): any[] { return []; }
+	display() { this.update(); }
+	update() {
+		const old = this.rows, els: HTMLElement[] = [];
+		this.rows = new Map();
+		const draw = (def: any, group: string) => {
+			const key = group + "/" + def.name;
+			if (this.rows.has(key)) throw new Error("two settings share the name " + key);
+			let r = old.get(key);
+			if (r) { r.cleanup?.(); r.row.controlEl.empty(); old.delete(key); }
+			else { r = { row: new Setting(this.containerEl) }; r.row.setName(def.name); }
+			r.cleanup = def.render?.(r.row) || undefined;
+			this.rows.set(key, r);
+			els.push(r.row.settingEl);
+		};
+		for (const def of this.getSettingDefinitions()) {
+			if (def.type !== "group") { draw(def, ""); continue; }
+			els.push(new Setting(this.containerEl).setName(def.heading).setHeading().settingEl);
+			for (const d of def.items) draw(d, def.heading);
+		}
+		for (const r of old.values()) r.cleanup?.();
+		this.containerEl.replaceChildren(...els);
+	}
+}
 
 export const menus: any[] = [];
 class MenuItem { title = ""; disabled = false; cb: Function | null = null; setTitle(t: string) { this.title = t; return this; } setIcon() { return this; } setDisabled(d: boolean) { this.disabled = d; return this; } checked = false; setChecked(c: boolean) { this.checked = c; return this; } onClick(f: Function) { this.cb = f; return this; } }
@@ -138,8 +173,8 @@ export class Setting { settingEl: HTMLElement; controlEl: HTMLElement; construct
 	setHeading() { this.settingEl.addClass("setting-item-heading"); return this; }
 	addExtraButton(f: any) { const b: any = { extraSettingsEl: this.controlEl.createEl("button", { cls: "extra" }) }; b.setIcon = () => b; b.setTooltip = (t: string) => { b.extraSettingsEl.setAttr("aria-label", t); return b; }; b.onClick = (cb: any) => { b.extraSettingsEl.addEventListener("click", cb); return b; }; f(b); return this; }
 	addText(f: any) { const c: any = new Comp("input", this.controlEl); c.setValue = (v: string) => { c.inputEl.value = v; return c; }; c.setPlaceholder = () => c; c.onChange = (cb: any) => { c.inputEl.addEventListener("input", () => cb(c.inputEl.value)); return c; }; f(c); return this; }
-	addButton(f: any) { const b: any = { buttonEl: this.controlEl.createEl("button") }; b.setButtonText = (t: string) => { b.buttonEl.textContent = t; return b; }; b.setCta = () => b; b.setWarning = () => b; b.onClick = (cb: any) => { b.buttonEl.addEventListener("click", cb); return b; }; f(b); return this; }
+	addButton(f: any) { const b: any = { buttonEl: this.controlEl.createEl("button") }; b.setButtonText = (t: string) => { b.buttonEl.textContent = t; return b; }; b.setCta = () => b; b.setDestructive = () => b; b.onClick = (cb: any) => { b.buttonEl.addEventListener("click", cb); return b; }; f(b); return this; }
 	addToggle(f: any) { const c: any = new Comp("input", this.controlEl); c.inputEl.type = "checkbox"; c.setValue = (v: boolean) => { c.inputEl.checked = v; return c; }; c.onChange = (cb: any) => { c.inputEl.addEventListener("change", () => cb(c.inputEl.checked)); return c; }; f(c); return this; }
 	addDropdown(f: any) { const c: any = new Comp("select", this.controlEl); c.addOption = (v: string, t: string) => { c.inputEl.createEl("option", { text: t, attr: { value: v } }); return c; }; c.setValue = (v: string) => { c.inputEl.value = v; return c; }; c.onChange = (cb: any) => { c.inputEl.addEventListener("change", () => cb(c.inputEl.value)); return c; }; f(c); return this; }
-	addSlider(f: any) { const c: any = new Comp("input", this.controlEl); c.inputEl.type = "range"; c.setLimits = () => c; c.setValue = (v: number) => { c.inputEl.value = v; return c; }; c.setDynamicTooltip = () => c; c.onChange = (cb: any) => { c.inputEl.addEventListener("input", () => cb(Number(c.inputEl.value))); return c; }; f(c); return this; }
+	addSlider(f: any) { const c: any = new Comp("input", this.controlEl); c.inputEl.type = "range"; c.setLimits = () => c; c.setValue = (v: number) => { c.inputEl.value = v; return c; }; c.onChange = (cb: any) => { c.inputEl.addEventListener("input", () => cb(Number(c.inputEl.value))); return c; }; f(c); return this; }
 }

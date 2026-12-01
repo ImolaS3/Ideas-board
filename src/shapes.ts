@@ -109,7 +109,7 @@ export function scalePath(d: string, w: number, h: number): string {
 export const SVGNS = "http://www.w3.org/2000/svg";
 /** Create an SVG element with attributes, optionally adding it to a parent. */
 export function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, parent?: Element): SVGElementTagNameMap[K] {
-	const el = document.createElementNS(SVGNS, tag);
+	const el = (parent?.ownerDocument ?? activeDocument).createElementNS(SVGNS, tag);
 	for (const k in attrs) el.setAttribute(k, String(attrs[k]));
 	if (parent) parent.appendChild(el);
 	return el;

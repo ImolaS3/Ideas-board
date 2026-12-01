@@ -1,8 +1,8 @@
 {
   "id": "ideas-board",
   "name": "Ideas Board",
-  "version": "1.0.1",
-  "minAppVersion": "1.7.2",
+  "version": "1.0.2",
+  "minAppVersion": "1.13.0",
   "description": "Create virtual corkboards to visually organise your notes, with post-its, pictures, shapes, sketches, task lists and connecting lines.",
   "author": "ideas-boarder",
   "isDesktopOnly": true

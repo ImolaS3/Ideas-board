@@ -4,7 +4,7 @@
  */
 import { App, FuzzySuggestModal, Modal, Platform, Setting, TFile, normalizePath, Menu } from "obsidian";
 import { DEFAULT_SETTINGS } from "./types";
-import { Board, IMAGE_EXT } from "./types";
+import { Board, BoardBackground, IMAGE_EXT } from "./types";
 import { LINE_TYPES, dashFor, svgEl } from "./shapes";
 
 import { NoteBrowserModal } from "./noteBrowser";
@@ -40,7 +40,7 @@ export class BoardPickerModal extends FuzzySuggestModal<BoardChoice> {
 
 /** Asks for one line of text (e.g. a board name). */
 export class TextPromptModal extends Modal {
-	constructor(app: App, private heading: string, private initial: string, private button: string, private onDone: (v: string) => void) {
+	constructor(app: App, private heading: string, private initial: string, private button: string, private onDone: (v: string) => void | Promise<void>) {
 		super(app);
 	}
 	/** Build the pop-up. */
@@ -51,7 +51,7 @@ export class TextPromptModal extends Modal {
 			const v = value.trim();
 			if (!v) return;
 			this.close();
-			this.onDone(v);
+			void this.onDone(v);
 		};
 		new Setting(this.contentEl).setName("Name").addText((t) => {
 			t.setValue(this.initial).onChange((v) => (value = v));
@@ -68,7 +68,7 @@ export class TextPromptModal extends Modal {
 
 /** Yes / No question. */
 export class ConfirmModal extends Modal {
-	constructor(app: App, private heading: string, private message: string, private button: string, private onYes: () => void, private danger = false) {
+	constructor(app: App, private heading: string, private message: string, private button: string, private onYes: () => void | Promise<void>, private danger = false) {
 		super(app);
 	}
 	/** Build the pop-up. */
@@ -78,8 +78,9 @@ export class ConfirmModal extends Modal {
 		new Setting(this.contentEl)
 			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
 			.addButton((b) => {
-				b.setButtonText(this.button).onClick(() => { this.close(); this.onYes(); });
-				if (this.danger) b.setWarning(); else b.setCta();
+				b.setButtonText(this.button).onClick(() => { this.close(); void this.onYes(); });
+				if (this.danger) b.setDestructive();
+				b.setCta();
 			});
 	}
 	/** Clear the pop-up when it closes. */
@@ -100,7 +101,7 @@ export function setSwatchStore(store: typeof swatchStore) { swatchStore = store;
  * (Settings, pop-out tabs) in a separate window with its own document, so pop-ups must open in the
  * window the user is working in, not always the main one, or that window drops behind the main one.
  */
-let lastPointer: { x: number; y: number; doc: Document } = { x: window.innerWidth / 2, y: window.innerHeight / 2, doc: document };
+let lastPointer: { x: number; y: number; doc: Document } | null = null;
 const tracked = new WeakSet<Document>();
 /** Start noting pointer presses in a document (each window has its own). Safe to call repeatedly. */
 export function trackPointer(doc: Document) {
@@ -108,7 +109,6 @@ export function trackPointer(doc: Document) {
 	tracked.add(doc);
 	doc.addEventListener("pointerdown", (e) => { lastPointer = { x: e.clientX, y: e.clientY, doc }; }, true);
 }
-trackPointer(document);
 let openPop: HTMLElement | null = null;
 
 /**
@@ -116,8 +116,7 @@ let openPop: HTMLElement | null = null;
  * else the window the user last pressed in, else Obsidian's active window.
  */
 function popHost(anchor?: HTMLElement): { doc: Document; win: Window } {
-	const active = (globalThis as any).activeDocument as Document | undefined;
-	const doc = anchor?.ownerDocument ?? (lastPointer.doc.defaultView ? lastPointer.doc : active ?? document);
+	const doc = anchor?.ownerDocument ?? (lastPointer?.doc.defaultView ? lastPointer.doc : activeDocument);
 	trackPointer(doc);
 	return { doc, win: doc.defaultView ?? window };
 }
@@ -177,7 +176,6 @@ export function pickColour(initial: string, onPick: (hex: string) => void, ancho
 		ed.addEventListener("change", () => { store(ed.value); draw(); ed.remove(); });
 		ed.click();
 	};
-	(pop as any).editSwatch = editSwatch;
 	draw();
 	pop.createDiv({ cls: "ib-colour-tip", text: "Double-click a square to change its colour. Right-click for more." });
 	const foot = pop.createDiv({ cls: "ib-colour-foot" });
@@ -211,8 +209,9 @@ export function pickColour(initial: string, onPick: (hex: string) => void, ancho
  */
 function placeNearPointer(pop: HTMLElement, win: Window = window, anchor?: HTMLElement) {
 	const r = pop.getBoundingClientRect();
-	let pt = { x: lastPointer.x, y: lastPointer.y };
-	if (lastPointer.doc !== pop.ownerDocument) {
+	let pt: { x: number; y: number };
+	if (lastPointer?.doc === pop.ownerDocument) pt = { x: lastPointer.x, y: lastPointer.y };
+	else {
 		const a = anchor?.getBoundingClientRect();
 		pt = a ? { x: a.left + a.width / 2, y: a.bottom } : { x: win.innerWidth / 2, y: win.innerHeight / 3 };
 	}
@@ -264,15 +263,15 @@ export const FILES_APP = Platform.isMacOS ? "Finder" : Platform.isWin ? "File Ex
 /** Lets the user pick a file in Finder / File Explorer and copies it into the vault. Resolves to the new vault path. */
 export function importFromFinder(app: App, folder: string, accept: string): Promise<string | null> {
 	return new Promise((resolve) => {
-		const input = document.body.createEl("input", { type: "file", cls: "ib-file-input" });
+		const input = activeDocument.body.createEl("input", { type: "file", cls: "ib-file-input" });
 		input.accept = accept;
-		input.addEventListener("change", async () => {
+		const copyIn = async () => {
 			const file = input.files?.[0];
 			input.remove();
 			if (!file) return resolve(null);
 			const dir = normalizePath(folder);
 			if (!(await app.vault.adapter.exists(dir))) await app.vault.createFolder(dir).catch(() => {});
-			let name = file.name.replace(/[\\/:*?"<>|#^\[\]]/g, "-");
+			let name = file.name.replace(/[\\/:*?"<>|#^[\]]/g, "-");
 			let path = normalizePath(`${dir}/${name}`);
 			let n = 1;
 			while (await app.vault.adapter.exists(path)) {
@@ -281,7 +280,8 @@ export function importFromFinder(app: App, folder: string, accept: string): Prom
 			}
 			await app.vault.createBinary(path, await file.arrayBuffer());
 			resolve(path);
-		});
+		};
+		input.addEventListener("change", () => { void copyIn(); });
 		input.click();
 	});
 }
@@ -298,7 +298,7 @@ export class ImageChoiceModal extends Modal {
 		const c = this.contentEl;
 		c.addClass("ib-image-modal");
 		if (this.noteImages.length) {
-			c.createEl("div", { cls: "ib-modal-sub", text: "Pictures in this note (click one)" });
+			c.createDiv({ cls: "ib-modal-sub", text: "Pictures in this note (click one)" });
 			const grid = c.createDiv({ cls: "ib-image-grid" });
 			this.noteImages.forEach((src, i) => {
 				const cell = grid.createDiv({ cls: "ib-image-cell" });
@@ -309,7 +309,7 @@ export class ImageChoiceModal extends Modal {
 				});
 			});
 		} else {
-			c.createEl("div", { cls: "ib-modal-sub", text: "This note has no pictures in it." });
+			c.createDiv({ cls: "ib-modal-sub", text: "This note has no pictures in it." });
 		}
 		new Setting(c)
 			.addButton((b) => b.setButtonText("From vault…").onClick(() => {
@@ -341,7 +341,7 @@ export class BackgroundModal extends Modal {
 		this.titleEl.setText("Board background");
 		const bg = this.board.background;
 		new Setting(c).setName("Use").addDropdown((d) => d.addOption("color", "A colour").addOption("image", "A picture")
-			.setValue(bg.kind).onChange((v) => { bg.kind = v as any; this.onChange(); this.render(); }));
+			.setValue(bg.kind).onChange((v) => { bg.kind = v as BoardBackground["kind"]; this.onChange(); this.render(); }));
 		if (bg.kind === "color") {
 			const s = new Setting(c).setName("Colour");
 			const sw = s.controlEl.createDiv({ cls: "ib-swatch" });
@@ -359,7 +359,7 @@ export class BackgroundModal extends Modal {
 					if (p) { bg.image = p; this.onChange(); this.render(); }
 				}));
 			new Setting(c).setName("Fit").addDropdown((d) => d.addOption("tile", "Tile").addOption("stretch", "Stretch to fit")
-				.setValue(bg.mode).onChange((v) => { bg.mode = v as any; this.onChange(); }));
+				.setValue(bg.mode).onChange((v) => { bg.mode = v as BoardBackground["mode"]; this.onChange(); }));
 		}
 		new Setting(c).addButton((b) => b.setButtonText("Done").setCta().onClick(() => this.close()));
 	}
@@ -409,7 +409,7 @@ export class LinkModal extends Modal {
 		new Setting(this.contentEl).setName("Web address").setDesc("For example: www.google.com")
 			.addText((t) => { t.setPlaceholder("www.google.com").setValue(url).onChange((v) => (url = v)); enter(t.inputEl); });
 		const row = new Setting(this.contentEl);
-		if (this.url) row.addButton((b) => b.setButtonText("Remove link").setWarning().onClick(() => { this.close(); this.onDone("", ""); }));
+		if (this.url) row.addButton((b) => b.setButtonText("Remove link").setDestructive().setCta().onClick(() => { this.close(); this.onDone("", ""); }));
 		row.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
 			.addButton((b) => b.setButtonText("Save").setCta().onClick(save));
 	}

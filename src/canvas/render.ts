@@ -6,12 +6,21 @@
  * render() rebuilds everything; reRenderOne() (in input.ts) refreshes a single item while dragging.
  */
 import { loadPdfJs, TFile } from "obsidian";
-import { Board, BoardItem, CardItem, GroupItem, LinkItem, MediaItem, PostIt, ShapeItem, SketchItem, TaskItem } from "../types";
+import { BoardItem, CardItem, GroupItem, LinkItem, MediaItem, PostIt, ShapeItem, SketchItem, TaskItem } from "../types";
 import { dashFor, scalePath, shapeDef, svgEl } from "../shapes";
 import { arrowHead, between, geometry } from "../connectors";
 import { icon as setIcon } from "../icon";
-import { badImages, Drag, pdfThumbs } from "./state";
+import { badImages, pdfThumbs } from "./state";
 import { CanvasBase } from "./state";
+
+/** The parts of PDF.js (which Obsidian provides) used to draw a PDF's first page. */
+interface PdfPage {
+	getViewport(o: { scale: number }): { width: number; height: number };
+	render(o: { canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }): { promise: Promise<void> };
+}
+interface PdfJs {
+	getDocument(o: { data: Uint8Array }): { promise: Promise<{ getPage(n: number): Promise<PdfPage> }> };
+}
 
 export abstract class CanvasRender extends CanvasBase {
 	// ---------- implemented in later parts ----------
@@ -150,7 +159,7 @@ export abstract class CanvasRender extends CanvasBase {
 			case "sketch": this.renderSketch(el, it); break;
 			case "link": this.renderLink(el, it, editing); break;
 			case "group": this.renderGroup(el, it); break;
-			default: this.renderMedia(el, it as MediaItem, editing);
+			default: this.renderMedia(el, it, editing);
 		}
 		if (editing) {
 			window.setTimeout(() => {
@@ -158,10 +167,10 @@ export abstract class CanvasRender extends CanvasBase {
 				const t = want ?? el.querySelector<HTMLElement>(".ib-editable");
 				if (!t) return;
 				t.focus();
-				const r = document.createRange();
+				const r = el.ownerDocument.createRange();
 				r.selectNodeContents(t);
 				if (want) r.collapse(false);
-				const sel = window.getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
+				const sel = el.ownerDocument.getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
 			}, 0);
 		}
 		if (this.selected.has(it.id) && !editing && !it.locked) {
@@ -232,7 +241,7 @@ export abstract class CanvasRender extends CanvasBase {
 		if (src && url) {
 			const img = pic.createEl("img", { attr: { src: url, draggable: "false" } });
 			// a picture that can't be shown (dead web link, unsupported file) is skipped: the next one in the note is tried, or none
-			img.addEventListener("error", () => { badImages.add(src!); const cur = this.item(it.id); if (cur) this.reRenderOne(cur); });
+			img.addEventListener("error", () => { badImages.add(src); const cur = this.item(it.id); if (cur) this.reRenderOne(cur); });
 		} else pic.addClass("ib-hidden");
 		if (this.picEditing === it.id) { pic.addClass("is-adjusting"); pic.createDiv({ cls: "ib-pic-grip" }).dataset.role = "pic-size"; }
 
@@ -247,8 +256,8 @@ export abstract class CanvasRender extends CanvasBase {
 		if (title) text.createDiv({ cls: "ib-title", text: title });
 		if (it.description) text.createDiv({ cls: "ib-desc", text: it.description });
 		else if (file) {
-			const fm = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
-			const d = [fm.description, fm.summary].find((v) => typeof v === "string" && v.trim());
+			const fm: Record<string, unknown> = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
+			const d = [fm.description, fm.summary].find((v): v is string => typeof v === "string" && !!v.trim());
 			if (d) text.createDiv({ cls: "ib-desc ib-desc-note", text: d });
 		}
 		if (it.linkUrl) this.webLink(text, it.linkText || it.linkUrl, it.linkUrl);
@@ -393,7 +402,7 @@ export abstract class CanvasRender extends CanvasBase {
 				else {
 					const p = body.createDiv({ cls: "ib-placeholder" });
 					setIcon(p.createDiv(), "file-text");
-					this.makePdfThumb(f, it.id);
+					void this.makePdfThumb(f, it.id);
 				}
 				body.createDiv({ cls: "ib-pdf-name", text: f.basename });
 			}
@@ -408,13 +417,13 @@ export abstract class CanvasRender extends CanvasBase {
 		if (pdfThumbs.has(key)) return;
 		pdfThumbs.set(key, "");
 		try {
-			const pdfjs = await loadPdfJs();
+			const pdfjs = (await loadPdfJs()) as PdfJs;
 			const data = await this.app.vault.readBinary(f);
 			const doc = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise;
 			const page = await doc.getPage(1);
 			const vp = page.getViewport({ scale: 1 });
 			const v2 = page.getViewport({ scale: 400 / vp.width });
-			const cv = document.createElement("canvas");
+			const cv = createEl("canvas");
 			cv.width = v2.width; cv.height = v2.height;
 			await page.render({ canvasContext: cv.getContext("2d")!, viewport: v2 }).promise;
 			pdfThumbs.set(key, cv.toDataURL("image/png"));

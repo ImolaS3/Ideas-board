@@ -31,8 +31,8 @@ export class BoardCanvas extends CanvasMenus {
 		el.addEventListener("pointercancel", (e) => this.onUp(e));
 
 		el.addEventListener("dblclick", (e) => {
-			const t = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null) ?? (e.target as HTMLElement);
-			const dc = this.conn((t.closest("[data-conn]") as HTMLElement | null)?.dataset.conn);
+			const t = el.ownerDocument.elementFromPoint(e.clientX, e.clientY) ?? (e.target as HTMLElement);
+			const dc = this.conn(t.closest<HTMLElement>("[data-conn]")?.dataset.conn);
 			if (dc && !t.closest("[data-role]")) { e.preventDefault(); this.addBend(dc, this.toBoard(e.clientX, e.clientY)); return; }
 			if (t.closest(".ib-editable") || t.closest("[data-role]") || t.closest("video, audio")) return;
 			const iel = t.closest<HTMLElement>(".ib-item");
@@ -48,7 +48,7 @@ export class BoardCanvas extends CanvasMenus {
 		el.addEventListener("contextmenu", (e) => {
 			e.preventDefault();
 			const t = e.target as HTMLElement;
-			const c = this.conn((t.closest("[data-conn]") as HTMLElement | null)?.dataset.conn);
+			const c = this.conn(t.closest<HTMLElement>("[data-conn]")?.dataset.conn);
 			const nodeEl = t.closest<HTMLElement>('[data-role="connnode"]');
 			if (c && nodeEl) return this.nodeMenu(e, c, Number(nodeEl.dataset.index));
 			if (c) return this.connMenu(e, c);
@@ -80,7 +80,7 @@ export class BoardCanvas extends CanvasMenus {
 				this.board.items.push(it);
 				this.selected = new Set([it.id]);
 				this.commit();
-				fetchLinkInfo(it.url).then((info) => { Object.assign(it, info); this.commit(); });
+				void fetchLinkInfo(it.url).then((info) => { Object.assign(it, info); this.commit(); });
 				return;
 			}
 			if (shared.clipboard && !text.trim()) this.paste();
@@ -91,7 +91,7 @@ export class BoardCanvas extends CanvasMenus {
 
 		el.addEventListener("dragover", (e) => { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer) e.dataTransfer.dropEffect = "copy"; el.addClass("is-dropping"); });
 		el.addEventListener("dragleave", () => el.removeClass("is-dropping"));
-		el.addEventListener("drop", async (e) => {
+		const drop = async (e: DragEvent) => {
 			e.preventDefault();
 			e.stopPropagation();
 			el.removeClass("is-dropping");
@@ -106,14 +106,16 @@ export class BoardCanvas extends CanvasMenus {
 				return;
 			}
 			const all: TFile[] = [];
-			const dm = (this.app as any).dragManager?.draggable;
+			// what Obsidian's file explorer is dragging (not part of its public API, so it may be missing)
+			const dm = (this.app as unknown as { dragManager?: { draggable?: { type?: string; file?: unknown; files?: unknown[] } | null } }).dragManager?.draggable;
 			if (dm?.type === "file" && dm.file instanceof TFile) all.push(dm.file);
-			if (dm?.type === "files" && Array.isArray(dm.files)) dm.files.forEach((f: any) => f instanceof TFile && all.push(f));
+			if (dm?.type === "files" && Array.isArray(dm.files)) { for (const f of dm.files) if (f instanceof TFile) all.push(f); }
 			if (!all.length) all.push(...this.resolveFiles(e.dataTransfer?.getData("text/plain") ?? ""));
 			const notes = all.filter((f) => f.extension === "md"), other = all.filter((f) => f.extension !== "md");
 			if (notes.length) this.addNotes(notes, at.x, at.y);
 			if (other.length) this.addMediaFiles(other.map((f) => f.path), at.x + notes.length * 30, at.y);
-		});
+		};
+		el.addEventListener("drop", (e) => { void drop(e); });
 	}
 
 	/** Notes named in dropped text (links, paths or obsidian:// URLs). */
@@ -188,7 +190,7 @@ export class BoardCanvas extends CanvasMenus {
 	protected onDown(e: PointerEvent) {
 		const t = e.target as HTMLElement;
 		if (t.closest(".ib-editable")) return;
-		const role = (t.closest("[data-role]") as HTMLElement | null)?.dataset.role;
+		const role = t.closest<HTMLElement>("[data-role]")?.dataset.role;
 		if (this.editing) {
 			const inSame = t.closest<HTMLElement>(".ib-item")?.dataset.id === this.editing;
 			if (!(inSame && role === "check")) {
@@ -225,11 +227,11 @@ export class BoardCanvas extends CanvasMenus {
 		}
 
 		// lines
-		const connId = (t.closest("[data-conn]") as HTMLElement | null)?.dataset.conn;
+		const connId = t.closest<HTMLElement>("[data-conn]")?.dataset.conn;
 		if (role === "connend" && connId) {
 			e.preventDefault();
 			this.el.setPointerCapture(e.pointerId);
-			this.drag = { kind: "connend", conn: connId, end: ((t as unknown as HTMLElement).dataset.end as "from" | "to"), sx: e.clientX, sy: e.clientY, moved: false };
+			this.drag = { kind: "connend", conn: connId, end: t.dataset.end as "from" | "to", sx: e.clientX, sy: e.clientY, moved: false };
 			return;
 		}
 		if (role === "conndelete" && connId) { e.preventDefault(); this.deleteConnector(connId); return; }
@@ -296,7 +298,8 @@ export class BoardCanvas extends CanvasMenus {
 			const p = this.toBoard(e.clientX, e.clientY);
 			// the line leaves from the side whose dot you dragged
 			const side = ["top", "right", "bottom", "left"].find((sd) => t.classList.contains(`ib-linkdot-${sd}`)) ?? "right";
-			const f = { top: [0.5, 0], right: [1, 0.5], bottom: [0.5, 1], left: [0, 0.5] }[side as "top"]!;
+			const sides: Record<string, [number, number]> = { top: [0.5, 0], right: [1, 0.5], bottom: [0.5, 1], left: [0, 0.5] };
+			const f = sides[side];
 			const c = newConnector({ item: it.id, x: Math.round(p.x), y: Math.round(p.y), fx: f[0], fy: f[1] }, { item: null, x: Math.round(p.x), y: Math.round(p.y) }, "end");
 			this.board.connectors.push(c);
 			this.selectedConn = c.id;

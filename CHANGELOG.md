@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+- Tidied the code and styles to follow Obsidian's plugin guidelines.
+- Settings can now be found with Obsidian's settings search.
+- The command that opens the board is now called **Ideas Board: Open**. Any hotkey you set for it still works.
+- Needs Obsidian 1.13.0 or newer. On Obsidian 1.7.2 to 1.12, version 1.0.1 still works.
+
 ## 1.0.1
 
 - Needs Obsidian 1.7.2 or newer. Ideas Board now waits for its tab to finish loading before showing a board.

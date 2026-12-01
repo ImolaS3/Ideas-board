@@ -308,7 +308,7 @@ export function newItem(type: ItemType, cx: number, cy: number, postItFill: stri
 		default: {
 			const s = defaultStyle("#ffffff", "#9aa0a6");
 			const size = type === "audio" ? [280, 110] : type === "pdf" ? [200, 260] : type === "video" ? [320, 220] : [260, 200];
-			it = { ...base(0, 0, size[0], size[1], s), type, src: null, fit: "contain", caption: "" } as MediaItem;
+			it = { ...base(0, 0, size[0], size[1], s), type, src: null, fit: "contain", caption: "" };
 		}
 	}
 	if (size && size.w > 0 && size.h > 0) {
@@ -342,26 +342,31 @@ export function newBoard(name: string, s: IdeasBoardSettings, colour?: string): 
 
 const TYPES = new Set(["postit", "shape", "task", "card", "sketch", "photo", "video", "audio", "pdf", "link", "group"]);
 
+/** A deep copy of plain data (board items, connectors, undo states). */
+export function clone<T>(v: T): T {
+	return JSON.parse(JSON.stringify(v)) as T;
+}
+
 /** Fill in anything missing from an older or hand-edited board file. */
-export function normaliseBoard(b: any, s: IdeasBoardSettings): Board {
-	const fresh = newBoard(String(b?.name ?? "Untitled"), s);
+export function normaliseBoard(b: Partial<Board>, s: IdeasBoardSettings): Board {
+	const fresh = newBoard(b.name ?? "Untitled", s);
 	const out: Board = { ...fresh, ...b };
-	out.background = { ...fresh.background, ...(b?.background ?? {}) };
-	out.grid = { ...fresh.grid, ...(b?.grid ?? {}) };
-	out.arrange = { ...fresh.arrange, ...(b?.arrange ?? {}) };
+	out.background = { ...fresh.background, ...b.background };
+	out.grid = { ...fresh.grid, ...b.grid };
+	out.arrange = { ...fresh.arrange, ...b.arrange };
 	if (typeof out.showNoteLinks !== "boolean") out.showNoteLinks = true;
-	out.items = Array.isArray(b?.items) ? b.items.filter((i: any) => i && TYPES.has(i.type)).map((i: any) => {
-		const d = newItem(i.type, 0, 0, s.postItColor, i.shape);
-		const merged: any = { ...d, ...i, style: { ...d.style, ...(i.style ?? {}) } };
-		if (i.type === "postit") merged.image = { ...(d as PostIt).image, ...(i.image ?? {}) };
-		if (i.type === "task" && !Array.isArray(i.lines)) merged.lines = [];
-		if (i.type === "group" && !Array.isArray(i.members)) merged.members = [];
-		return merged as BoardItem;
+	out.items = Array.isArray(b.items) ? b.items.filter((i) => i && TYPES.has(i.type)).map((i) => {
+		const d = newItem(i.type, 0, 0, s.postItColor, i.type === "shape" ? i.shape : undefined);
+		const merged: BoardItem = { ...d, ...i, style: { ...d.style, ...i.style } };
+		if (merged.type === "postit" && d.type === "postit") merged.image = { ...d.image, ...merged.image };
+		if (merged.type === "task" && !("lines" in i && Array.isArray(i.lines))) merged.lines = [];
+		if (merged.type === "group" && !("members" in i && Array.isArray(i.members))) merged.members = [];
+		return merged;
 	}) : [];
 	const ids = new Set(out.items.map((i) => i.id));
-	out.connectors = Array.isArray(b?.connectors) ? b.connectors.filter((c: any) => c && c.from && c.to).map((c: any) => {
+	out.connectors = Array.isArray(b.connectors) ? b.connectors.filter((c) => c && c.from && c.to).map((c) => {
 		const d = newConnector({ item: null, x: 0, y: 0 }, { item: null, x: 0, y: 0 });
-		const fix = (e: any): ConnEnd => ({ item: e.item && ids.has(e.item) ? e.item : null, x: Number(e.x) || 0, y: Number(e.y) || 0 });
+		const fix = (e: ConnEnd): ConnEnd => ({ item: e.item && ids.has(e.item) ? e.item : null, x: Number(e.x) || 0, y: Number(e.y) || 0 });
 		return { ...d, ...c, from: fix(c.from), to: fix(c.to) };
 	}) : [];
 	return out;

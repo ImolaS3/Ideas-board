@@ -36,7 +36,7 @@ export function takeNextColour(s: IdeasBoardSettings, kind: SchemeKind): string 
 }
 
 /** Make sure a scheme loaded from settings has every field, with 10 squares. */
-export function normaliseScheme(raw: any, fallback: ColourScheme): ColourScheme {
+export function normaliseScheme(raw: Partial<ColourScheme> | null | undefined, fallback: ColourScheme): ColourScheme {
 	const out: ColourScheme = { ...fallback, ...(raw && typeof raw === "object" ? raw : {}) };
 	if (!["single", "swatches", "rainbow"].includes(out.mode)) out.mode = "single";
 	out.swatches = Array.isArray(out.swatches) ? out.swatches.slice(0, 10) : [...fallback.swatches];

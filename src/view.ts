@@ -92,7 +92,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 		this.statusEl = root.createDiv({ cls: "ib-status" });
 		// Undo / redo work whenever this board is the active tab, even if the board itself lost keyboard focus
 		// (for example after a pop-up closes or after using the toolbar or status bar).
-		this.registerDomEvent(document, "keydown", (e: KeyboardEvent) => this.globalKey(e));
+		this.registerDomEvent(this.app.workspace.containerEl.ownerDocument, "keydown", (e: KeyboardEvent) => this.globalKey(e));
 		if (!this.store.loaded) await this.store.load();
 		// drop tabs for boards that no longer exist
 		this.settings.openTabs = this.settings.openTabs.filter((id) => this.store.get(id));
@@ -143,7 +143,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 		const b = this.store.get(boardId);
 		if (b && !this.settings.openTabs.includes(b.id)) this.settings.openTabs.push(b.id);
 		this.settings.activeTab = b ? b.id : null;
-		this.plugin.saveSettings();
+		void this.plugin.saveSettings();
 		if (!b) {
 			this.toolbarEl.hide();
 			this.statusEl.hide();
@@ -171,9 +171,8 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 		if (!mod || (k !== "z" && k !== "y")) return;
 		const t = e.target as HTMLElement | null;
 		if (t && (c.el.contains(t) || t.closest("input, textarea, select, [contenteditable='true'], .modal, .menu"))) return;
-		if (document.querySelector(".modal-container, .modal")) return;
-		const ws = this.app.workspace as any;
-		if (typeof ws.getActiveViewOfType === "function" && ws.getActiveViewOfType(IdeasBoardView) !== this) return;
+		if (this.contentEl.ownerDocument.querySelector(".modal-container, .modal")) return;
+		if (this.app.workspace.getActiveViewOfType(IdeasBoardView) !== this) return;
 		e.preventDefault();
 		if (k === "y" || e.shiftKey) c.redo(); else c.undo();
 		c.el.focus({ preventScroll: true });
@@ -193,7 +192,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 			const next = this.settings.openTabs[Math.min(i, this.settings.openTabs.length - 1)] ?? null;
 			this.show(next);
 		} else {
-			this.plugin.saveSettings();
+			void this.plugin.saveSettings();
 			this.renderTabs();
 		}
 	}
@@ -225,7 +224,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 			this.settings.openTabs = this.settings.openTabs.filter((x) => x !== id);
 			if (this.settings.activeTab === id) this.settings.activeTab = null;
 			await this.store.remove(id);
-			this.plugin.saveSettings();
+			void this.plugin.saveSettings();
 			if (wasOpen) this.show(this.settings.activeTab); else this.renderHome();
 			new Notice(`Deleted the board "${b.name}".`);
 		}, true).open();
@@ -266,7 +265,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 				const tabs = this.settings.openTabs.filter((x) => x !== from);
 				tabs.splice(tabs.indexOf(id), 0, from);
 				this.settings.openTabs = tabs;
-				this.plugin.saveSettings();
+				void this.plugin.saveSettings();
 				this.renderTabs();
 			});
 		}
@@ -454,7 +453,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 		nsb.addEventListener("click", () => new NumbersModal(this.app, "Size of new items",
 			[{ name: "Width", value: ns.w, desc: "In pixels" }, { name: "Height", value: ns.h, desc: "In pixels" }], "Save", ([w, h]) => {
 				this.settings.newItemSize = { w: Math.max(30, Math.round(w)), h: Math.max(20, Math.round(h)) };
-				this.plugin.saveSettings();
+				void this.plugin.saveSettings();
 				this.renderToolbar();
 				new Notice(`New items will be ${this.settings.newItemSize.w} × ${this.settings.newItemSize.h} pixels.`);
 			}).open());
@@ -473,7 +472,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 		const savePf = () => {
 			const n = Math.round(Number(num.value));
 			this.settings.picFit = { by: sel.value as "third" | "height" | "width", size: n >= 10 ? Math.min(2000, n) : pf.size };
-			this.plugin.saveSettings();
+			void this.plugin.saveSettings();
 			showNum();
 		};
 		sel.addEventListener("change", () => { savePf(); if (sel.value !== "third") num.focus(); });
@@ -494,7 +493,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 		const c = this.canvas;
 		const s = this.statusEl;
 		if (!c || !s) return;
-		const focused = s.contains(document.activeElement);
+		const focused = s.contains(s.ownerDocument.activeElement);
 		if (focused) return; // don't redraw while the user is typing a number
 		s.empty();
 		const b = c.board;

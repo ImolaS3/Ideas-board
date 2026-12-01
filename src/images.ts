@@ -26,7 +26,7 @@ export class NoteImages {
 		const cache = this.app.metadataCache.getFileCache(file);
 		const fm = cache?.frontmatter ?? {};
 		for (const key of ["cover", "image", "banner", "thumbnail"]) {
-			const v = fm[key];
+			const v: unknown = fm[key];
 			if (typeof v !== "string" || !v.trim()) continue;
 			const s = v.trim();
 			if (/^https?:\/\//.test(s)) { out.push(s); continue; }

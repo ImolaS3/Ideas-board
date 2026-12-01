@@ -40,7 +40,7 @@ export class BoardStore {
 	/** Board files are named after the board, e.g. "Woodwork.board.json"; a number is added if two boards share a name. */
 	private pathFor(id: string): string {
 		const b = this.boards.get(id);
-		const base = (b?.name || "Untitled").replace(/[\\/:*?"<>|#^\[\]]/g, "-").replace(/\s+/g, " ").trim().slice(0, 80) || "Untitled";
+		const base = (b?.name || "Untitled").replace(/[\\/:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim().slice(0, 80) || "Untitled";
 		const taken = new Set([...this.files.entries()].filter(([k]) => k !== id).map(([, v]) => v.toLowerCase()));
 		let n = 1, path = normalizePath(`${this.folder}/${base}.board.json`);
 		while (taken.has(path.toLowerCase())) path = normalizePath(`${this.folder}/${base} ${++n}.board.json`);
@@ -75,7 +75,7 @@ export class BoardStore {
 			for (const f of list.files) {
 				if (!/\.json$/i.test(f)) continue;
 				try {
-					const raw = JSON.parse(await adapter.read(f));
+					const raw = JSON.parse(await adapter.read(f)) as Partial<Board> | null;
 					if (!raw || typeof raw.id !== "string" || !Array.isArray(raw.items)) continue; // not a board file
 					const b = normaliseBoard(raw, this.settings());
 					this.boards.set(b.id, b);
@@ -158,7 +158,7 @@ export class BoardStore {
 		if (t) window.clearTimeout(t);
 		this.saveTimers.set(b.id, window.setTimeout(() => {
 			this.saveTimers.delete(b.id);
-			this.writeNow(b);
+			void this.writeNow(b);
 		}, 400));
 	}
 
@@ -189,7 +189,7 @@ export class BoardStore {
 
 	/** Value of the "boards" property for a note on these boards. */
 	private propertyValue(b: Board, itemId: string): string {
-		const name = b.name.replace(/[\[\]]/g, "");
+		const name = b.name.replace(/[[\]]/g, "");
 		return `[${name}](${this.linkFor(b, itemId)})`;
 	}
 
@@ -201,8 +201,9 @@ export class BoardStore {
 			if (now.has(path)) continue;
 			const f = this.app.vault.getAbstractFileByPath(path);
 			if (f instanceof TFile) {
-				await this.app.fileManager.processFrontMatter(f, (fm) => {
-					if (typeof fm[PROPERTY] === "string" && fm[PROPERTY].includes(`board=${b.id}`)) delete fm[PROPERTY];
+				await this.app.fileManager.processFrontMatter(f, (fm: Record<string, unknown>) => {
+					const value = fm[PROPERTY];
+					if (typeof value === "string" && value.includes(`board=${b.id}`)) delete fm[PROPERTY];
 				}).catch((e) => console.error("Ideas Board", e));
 			}
 		}
@@ -211,7 +212,7 @@ export class BoardStore {
 			const f = this.app.vault.getAbstractFileByPath(path);
 			if (f instanceof TFile && f.extension === "md") {
 				const value = this.propertyValue(b, itemId);
-				await this.app.fileManager.processFrontMatter(f, (fm) => {
+				await this.app.fileManager.processFrontMatter(f, (fm: Record<string, unknown>) => {
 					fm[PROPERTY] = value;
 				}).catch((e) => console.error("Ideas Board", e));
 			}
