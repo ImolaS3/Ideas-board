@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Fixed: a note whose video is a YouTube link with an exclamation mark in front, like `![Video](https://www.youtube.com/watch?v=...)`, now offers the video's thumbnail as the post-it picture, instead of a "first picture" that can't be shown.
+
 ## 1.0.2
 
 - Fixed: lines now keep the attachment points you chose when a board is loaded again.

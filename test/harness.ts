@@ -13,6 +13,7 @@ app.metadataCache.resolvedLinks = { "Ideas/Steam engine.md": { "Ideas/Boiler.md"
 app.vault.add("Attachments/clip.mp3", "x");
 app.vault.add("Attachments/flight.mp4", "x");
 app.vault.add("Ideas/Glider.md", "# Glider\nSee ![](https://bad.invalid/photo.png)\n![[flight.mp4]]\nhttps://www.youtube.com/watch?v=abcdefghijk");
+app.vault.add("Ideas/Ironing.md", "# Ironing\n![Youtube](https://www.youtube.com/watch?v=zqJxxJwK8To)\nTest print");
 app.vault.add("Attachments/manual.pdf", "x");
 app.vault.add("Ideas Board/board-oldid123.json", JSON.stringify({ version: 1, id: "oldid123", name: "Old board", created: 1, width: 900, height: 600, items: [] }));
 // a big vault: about 6,000 notes in folders and subfolders

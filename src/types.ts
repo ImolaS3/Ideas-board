@@ -376,3 +376,9 @@ export function normaliseBoard(b: Partial<Board>, s: IdeasBoardSettings): Board 
 	}) : [];
 	return out;
 }
+
+/** The video id of a YouTube watch / shorts / embed / youtu.be link, or null if it isn't one. */
+export function youtubeId(url: string): string | null {
+	const m = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?[^\s)\]]*v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec(url);
+	return m ? m[1] : null;
+}

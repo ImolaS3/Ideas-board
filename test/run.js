@@ -477,6 +477,16 @@ require('fs').mkdirSync(out, { recursive: true });
   ok(!gl.img && gl.hidden, 'A web picture that fails to load is dropped instead of showing a broken image');
   await page.evaluate(() => { const c = T.plugin.view().canvas; const it = c.board.items.find(i => i.notePath === 'Ideas/Glider.md'); c.deleteItems([it.id]); });
 
+  // a note whose only media is a YouTube link written as an embed: ![Youtube](https://www.youtube.com/watch?v=...)
+  await page.evaluate(() => { const c = T.plugin.view().canvas; const p = c.addPostItAt(300, 300); c.linkNote(p.id, T.app.vault.files.get('Ideas/Ironing.md')); });
+  await sleep(500);
+  const opts3 = await page.$$eval('.ib-picchoice-title', e => e.map(x => x.textContent));
+  ok(opts3.length === 2 && opts3[0] === 'Video thumbnail (YouTube)' && opts3[1] === 'No picture', 'An embedded YouTube link offers its video thumbnail, not a broken "first picture": ' + opts3.join(', '));
+  await page.click('.ib-picchoice-opt:has-text("No picture")');
+  await sleep(200);
+  ok(await page.evaluate(() => T.plugin.images.first('Ideas/Ironing.md')) === null, 'An embedded YouTube link is not counted as a picture in the note');
+  await page.evaluate(() => { const c = T.plugin.view().canvas; const it = c.board.items.find(i => i.notePath === 'Ideas/Ironing.md'); c.deleteItems([it.id]); });
+
   // ===== choosing where a connector attaches =====
   await page.click('.ib-tab:has-text("Everything")'); await sleep(200);
   await page.evaluate(([a, b]) => { const c = T.plugin.view().canvas; c.board.connectors = []; c.board.items.forEach((o, i) => { o.x = 20 + i * 170; o.y = 820; o.rotation = 0; }); const A = c.item(a), B = c.item(b); A.x = 100; A.y = 100; B.x = 600; B.y = 400; c.selected = new Set([a]); c.commit(); c.fitAll(); }, [taskId, cardId]);

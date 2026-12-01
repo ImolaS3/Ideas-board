@@ -2,7 +2,7 @@
  * Finds and caches the first picture in each note, for post-its.
  */
 import { App, TFile, getLinkpath } from "obsidian";
-import { IMAGE_EXT } from "./types";
+import { IMAGE_EXT, youtubeId } from "./types";
 /** Picture types Obsidian can display. */
 const SHOWABLE = new Set([...IMAGE_EXT].filter((e) => e !== "heic")); // HEIC can't be shown in Obsidian
 
@@ -59,7 +59,7 @@ export class NoteImages {
 			const urls: string[] = [];
 			const re = /!\[[^\]]*\]\((https?:\/\/[^)\s]+)[^)]*\)/g;
 			let m: RegExpExecArray | null;
-			while ((m = re.exec(text))) urls.push(m[1]);
+			while ((m = re.exec(text))) if (!youtubeId(m[1])) urls.push(m[1]); // a YouTube link is a video, not a picture
 			this.external.set(file.path, urls);
 			this.pending.delete(file.path);
 			if (urls.length) this.onFound();

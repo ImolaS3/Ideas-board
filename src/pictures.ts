@@ -3,7 +3,7 @@
  * a frame from the note's video (or its YouTube thumbnail), a picture on the clipboard, or none.
  */
 import { App, Modal, TFile, getLinkpath, requestUrl } from "obsidian";
-import { IMAGE_EXT, VIDEO_EXT } from "./types";
+import { IMAGE_EXT, VIDEO_EXT, youtubeId } from "./types";
 import { desktopRequire, toArrayBuffer } from "./desktop";
 import { saveToVault } from "./media";
 import { FILES_APP } from "./modals";
@@ -41,6 +41,9 @@ export async function findNotePictures(app: App, notePath: string): Promise<Note
 		let target = (m[1] ?? m[2] ?? "").trim();
 		if (m[2]) target = target.replace(/^<|>$/g, "").split(/\s+"/)[0];
 		if (/^https?:\/\//.test(target)) {
+			// an embedded YouTube link, like ![Video](https://www.youtube.com/watch?v=...), is a video, not a picture
+			const yt = youtubeId(target);
+			if (yt) { if (!out.video) out.video = { kind: "youtube", id: yt, url: target }; continue; }
 			const ext = target.split(/[?#]/)[0].split(".").pop()?.toLowerCase() ?? "";
 			if (VIDEO_EXT.has(ext)) { if (!out.video) out.video = { kind: "file", path: target }; }
 			else out.images.push(target);
