@@ -384,9 +384,10 @@ export function normaliseBoard(b: Partial<Board>, s: IdeasBoardSettings): Board 
 	if (typeof out.showNoteLinks !== "boolean") out.showNoteLinks = true;
 	out.items = Array.isArray(b.items) ? b.items.filter((i) => i && TYPES.has(i.type)).map((i) => {
 		const d = newItem(i.type, 0, 0, s.postItColor, i.type === "shape" ? i.shape : undefined);
-		const merged: BoardItem = { ...d, ...i, style: { ...d.style, ...i.style } };
 		// items saved before underline existed weren't underlined, whatever the new-item default is
-		if (typeof (i.style as Partial<ItemStyle> | undefined)?.underline !== "boolean") merged.style.underline = false;
+		const savedUnderline = (i.style as Partial<ItemStyle> | undefined)?.underline;
+		const underline = typeof savedUnderline === "boolean" ? savedUnderline : false;
+		const merged: BoardItem = { ...d, ...i, style: { ...d.style, ...i.style, underline } };
 		if (merged.type === "postit" && d.type === "postit") merged.image = { ...d.image, ...merged.image };
 		if (merged.type === "task" && !("lines" in i && Array.isArray(i.lines))) merged.lines = [];
 		if (merged.type === "group" && !("members" in i && Array.isArray(i.members))) merged.members = [];

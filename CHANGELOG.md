@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Tidied one line of code so that Obsidian's automatic review passes. No change to how the plugin works.
+
 ## 1.1.0
 
 - Auto-arrange now puts the items the X spacing in from the left edge of the board and the Y spacing down from the top, as well as that far apart. This applies to selected items too.
