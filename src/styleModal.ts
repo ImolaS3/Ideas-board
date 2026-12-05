@@ -5,6 +5,7 @@ import { App, Modal, Setting } from "obsidian";
 import { ItemStyle } from "./types";
 import { lineSample, pickColour, pickLineType } from "./modals";
 import { lineTypeName } from "./shapes";
+import { fontPicker } from "./fontModal";
 
 /** Style settings for one or more selected items. Changes show on the board straight away. */
 export class StyleModal extends Modal {
@@ -51,11 +52,11 @@ export class StyleModal extends Modal {
 		if (this.hasText) {
 			this.contentEl.createEl("h4", { text: "Text" });
 			this.colourRow("Text colour", "textColor");
-			new Setting(this.contentEl).setName("Font").setDesc("Leave blank for Obsidian's normal font")
-				.addText((t) => t.setPlaceholder("e.g. Helvetica Neue").setValue(s0.font).onChange((v) => this.set("font", v.trim())));
+			fontPicker(new Setting(this.contentEl).setName("Font"), s0.font, (f) => this.set("font", f));
 			new Setting(this.contentEl).setName("Size").addSlider((sl) => sl.setLimits(8, 72, 1).setValue(s0.fontSize).onChange((v) => this.set("fontSize", v)));
 			new Setting(this.contentEl).setName("Bold").addToggle((t) => t.setValue(s0.bold).onChange((v) => this.set("bold", v)));
 			new Setting(this.contentEl).setName("Italic").addToggle((t) => t.setValue(s0.italic).onChange((v) => this.set("italic", v)));
+			new Setting(this.contentEl).setName("Underline").addToggle((t) => t.setValue(s0.underline).onChange((v) => this.set("underline", v)));
 			new Setting(this.contentEl).setName("Across").addDropdown((d) => d.addOption("left", "Left").addOption("center", "Centre").addOption("right", "Right")
 				.setValue(s0.alignH).onChange((v) => this.set("alignH", v as ItemStyle["alignH"])));
 			new Setting(this.contentEl).setName("Up and down").addDropdown((d) => d.addOption("top", "Top").addOption("middle", "Middle").addOption("bottom", "Bottom")

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Auto-arrange now puts the items the X spacing in from the left edge of the board and the Y spacing down from the top, as well as that far apart. This applies to selected items too.
+- New setting: **Auto-arrange spacing for new boards** (X and Y, 40 pixels each to start with). Each board remembers the last spacing used on it.
+- New settings: **Text on new items**, to choose the font, size, bold, italic, underline and text colour that new post-its, shapes, cards and task lists start with.
+- Right-clicking while typing in an item now offers **Font…**, **Bold**, **Italic** and **Underline**.
+- New **Font…** item in the right-click menu: change the font, size, bold, italic, underline and text colour of all the selected items at once, or put back the default font from settings.
+- The font in the Style pop-up is now chosen from a list (or type any font name with **Other…**), and text can be underlined.
+
 ## 1.0.3
 
 - Fixed: a note whose video is a YouTube link with an exclamation mark in front, like `![Video](https://www.youtube.com/watch?v=...)`, now offers the video's thumbnail as the post-it picture, instead of a "first picture" that can't be shown.

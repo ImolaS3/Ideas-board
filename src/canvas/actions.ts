@@ -9,9 +9,10 @@ import { Menu, Notice, TFile } from "obsidian";
 import { AUDIO_EXT, Board, BoardItem, clone, Connector, GroupItem, IMAGE_EXT, ItemType, LinkItem, MediaItem, newConnector, newItem, PDF_EXT, PostIt, ShapeKind, SketchItem, TaskItem, uid, VIDEO_EXT } from "../types";
 import { BackgroundModal, ConfirmModal, GridModal, LinkModal, NotePickerModal } from "../modals";
 import { StyleModal } from "../styleModal";
+import { FontModal } from "../fontModal";
 import { geometry } from "../connectors";
 import { fetchLinkInfo, MediaSourceModal, NumbersModal, saveToVault, SketchModal, UrlModal } from "../media";
-import { CLIP_MARK, MEDIA, MIN_H, MIN_W, shared } from "./state";
+import { CLIP_MARK, hasText, MEDIA, MIN_H, MIN_W, shared } from "./state";
 import { CanvasRender } from "./render";
 import { groupsOf, isGroup, regroup, setMembers, withMembers } from "./groups";
 
@@ -454,8 +455,15 @@ export abstract class CanvasActions extends CanvasRender {
 	openStyle(items: BoardItem[]) {
 		if (!items.length) return;
 		this.snapshot();
-		const hasText = items.some((i) => i.type !== "sketch" && i.type !== "photo" && i.type !== "video");
-		new StyleModal(this.app, items.map((i) => i.style), () => this.commit(), hasText).open();
+		new StyleModal(this.app, items.map((i) => i.style), () => this.commit(), items.some(hasText)).open();
+	}
+	/** Open the Font pop-up for the selected items that have text. */
+	openFont(items: BoardItem[]) {
+		const withText = items.filter(hasText);
+		if (!withText.length) { new Notice("Select one or more items with text first."); return; }
+		this.finishEdit(); // keep anything being typed
+		this.snapshot();
+		new FontModal(this.app, withText.map((i) => i.style), () => this.commit()).open();
 	}
 	/** Open the board background pop-up. */
 	openBackground() {
@@ -580,7 +588,10 @@ export abstract class CanvasActions extends CanvasRender {
 			[{ name: "X spacing", value: this.board.arrange.dx, desc: "Gap side to side, in pixels" }, { name: "Y spacing", value: this.board.arrange.dy, desc: "Gap top to bottom, in pixels" }],
 			"Arrange", ([dx, dy]) => this.autoArrange(Math.max(0, dx), Math.max(0, dy))).open();
 	}
-	/** Lay items out in tidy rows in reading order, wrapping at the board's edge. */
+	/**
+	 * Lay items out in tidy rows in reading order, wrapping at the board's edge. The X spacing is
+	 * also left at the left and right edges of the board, and the Y spacing at the top and bottom.
+	 */
 	autoArrange(dx: number, dy: number) {
 		const sel = this.selectedItems();
 		const items = (sel.length > 1 ? sel : this.board.items).filter((i) => !i.locked);
@@ -589,8 +600,9 @@ export abstract class CanvasActions extends CanvasRender {
 		if (!items.length) { this.commit(); return; }
 		const rowH = Math.max(...items.map((i) => i.h)) * 0.5;
 		items.sort((a, b) => (Math.abs(a.y - b.y) < rowH ? a.x - b.x : a.y - b.y));
-		const startX = sel.length > 1 ? Math.min(...items.map((i) => i.x)) : dx;
-		let x = startX, y = sel.length > 1 ? Math.min(...items.map((i) => i.y)) : dy, lineH = 0;
+		// Start in the top-left corner: the X spacing in from the left edge, the Y spacing down from the top.
+		const startX = dx;
+		let x = startX, y = dy, lineH = 0;
 		for (const i of items) {
 			if (x > startX && x + i.w > this.board.width - dx) { x = startX; y += lineH + dy; lineH = 0; }
 			i.x = Math.round(x); i.y = Math.round(y); i.rotation = 0;

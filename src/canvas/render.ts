@@ -115,6 +115,7 @@ export abstract class CanvasRender extends CanvasBase {
 		if (s.font) el.style.fontFamily = `"${s.font}", var(--font-interface)`;
 		el.style.fontWeight = s.bold ? "700" : "400";
 		el.style.fontStyle = s.italic ? "italic" : "normal";
+		el.style.textDecoration = s.underline ? "underline" : "";
 	}
 	/** The text area of an item, styled with its text settings. */
 	protected textBox(parent: HTMLElement, it: BoardItem): HTMLElement {

@@ -406,3 +406,7 @@ input.ib-link-input[type="text"] { width: 280px; }
 canvas.ib-no-touch { touch-action: none; }
 .ib-rainbow-setting { flex-wrap: wrap; }
 .ib-rainbow-setting .ib-rainbow-list { flex: 1 0 100%; margin: 12px 0 0; }
+
+/* Font settings and the Font pop-up */
+.ib-font-other { width: 160px; }
+.ib-font-sample { min-width: 160px; padding: 4px 8px; border: 1px solid var(--background-modifier-border); border-radius: 4px; background: var(--background-primary); color: var(--text-normal); white-space: nowrap; }

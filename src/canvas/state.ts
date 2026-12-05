@@ -50,6 +50,10 @@ export const shared: { clipboard: { items: BoardItem[]; connectors: Connector[];
 /** First-page pictures of PDFs, made once per file. */
 export const pdfThumbs = new Map<string, string>();
 export const badImages = new Set<string>(); // pictures that failed to load: skipped from now on
+/** Whether an item shows text that the font settings change (pictures, videos, sketches and group borders don't). */
+export function hasText(i: BoardItem): boolean {
+	return !["sketch", "photo", "video", "group"].includes(i.type);
+}
 /** Item types that show a file from the vault. */
 export const MEDIA = new Set(["photo", "video", "audio", "pdf"]);
 

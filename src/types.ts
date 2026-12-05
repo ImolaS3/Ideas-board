@@ -21,6 +21,7 @@ export interface ItemStyle {
 	fontSize: number;
 	bold: boolean;
 	italic: boolean;
+	underline: boolean;
 	textColor: string;
 	alignH: AlignH;
 	alignV: AlignV;
@@ -168,7 +169,14 @@ export interface IdeasBoardSettings {
 	schemes: { board: ColourScheme; postit: ColourScheme };
 	/** Starting look of new group containers. */
 	group: { color: string; width: number; type: LineType; padding: number; radius: number };
+	/** Auto-arrange and "Space evenly" gaps for new boards, in pixels. */
+	arrange: { dx: number; dy: number };
+	/** Starting font for text on new items. */
+	text: TextDefaults;
 }
+
+/** The font, size and style that new items start with. A blank font means Obsidian's normal font. */
+export interface TextDefaults { font: string; fontSize: number; bold: boolean; italic: boolean; underline: boolean; textColor: string }
 
 /**
  * How new items of one kind (boards or post-its) are coloured:
@@ -207,7 +215,25 @@ export const DEFAULT_SETTINGS: IdeasBoardSettings = {
 		postit: { mode: "single", swatches: ["#fff7a8", "#ffc8a8", "#ffb3c7", "#d9b8ff", "#a8d8ff", "#b8f0c0", "#ffe08a", "#ffd1a8", "#c9f2ef", "#e8e8e8"], palettes: [], rainbow: "spectrum", next: 0 },
 	},
 	group: { color: "#555555", width: 3, type: "solid", padding: 20, radius: 18 },
+	arrange: { dx: 40, dy: 40 },
+	text: { font: "", fontSize: 14, bold: false, italic: false, underline: false, textColor: "#222222" },
 };
+
+/**
+ * Fonts offered in the font lists. Most come with macOS or Windows; a font that isn't installed
+ * falls back to Obsidian's normal font. "Other…" lets you type any font name.
+ */
+export const FONTS = [
+	"Arial", "Avenir Next", "Baskerville", "Bradley Hand", "Calibri", "Chalkboard SE", "Comic Sans MS", "Courier New",
+	"Futura", "Georgia", "Gill Sans", "Helvetica Neue", "Marker Felt", "Menlo", "Noteworthy", "Optima", "Palatino",
+	"Segoe Print", "Segoe UI", "Times New Roman", "Trebuchet MS", "Verdana",
+];
+
+let textDefaults: () => TextDefaults = () => DEFAULT_SETTINGS.text;
+/** Tell new items where to find the default font settings (the plugin passes its settings). */
+export function setTextDefaults(get: () => TextDefaults) { textDefaults = get; }
+/** The font, size and style that new items start with now. */
+export function currentTextDefaults(): TextDefaults { return textDefaults(); }
 
 /**
  * Rainbow themes for colouring new boards and post-its in turn. Each is a run of colours that
@@ -240,10 +266,11 @@ export function uid(): string {
 
 /** Style for a new item. */
 export function defaultStyle(fill: string, outline = "#b8a94a"): ItemStyle {
+	const t = textDefaults();
 	return {
 		fill, fillPattern: "none", patternColor: "#555555",
 		outline, outlineWidth: 1, outlineType: "solid", opacity: 1,
-		font: "", fontSize: 14, bold: false, italic: false, textColor: "#222222",
+		font: t.font, fontSize: t.fontSize, bold: t.bold, italic: t.italic, underline: t.underline, textColor: t.textColor,
 		alignH: "center", alignV: "bottom",
 	};
 }
@@ -334,7 +361,7 @@ export function newBoard(name: string, s: IdeasBoardSettings, colour?: string): 
 		width: s.defaultWidth, height: s.defaultHeight,
 		background: { kind: "color", color: colour ?? s.boardColor ?? "#c9e9f6", image: null, mode: "tile" },
 		grid: { size: s.defaultGrid, snap: false, show: false },
-		arrange: { dx: 20, dy: 20 },
+		arrange: { ...(s.arrange ?? DEFAULT_SETTINGS.arrange) },
 		showNoteLinks: true,
 		items: [], connectors: [],
 	};
@@ -358,6 +385,8 @@ export function normaliseBoard(b: Partial<Board>, s: IdeasBoardSettings): Board 
 	out.items = Array.isArray(b.items) ? b.items.filter((i) => i && TYPES.has(i.type)).map((i) => {
 		const d = newItem(i.type, 0, 0, s.postItColor, i.type === "shape" ? i.shape : undefined);
 		const merged: BoardItem = { ...d, ...i, style: { ...d.style, ...i.style } };
+		// items saved before underline existed weren't underlined, whatever the new-item default is
+		if (typeof (i.style as Partial<ItemStyle> | undefined)?.underline !== "boolean") merged.style.underline = false;
 		if (merged.type === "postit" && d.type === "postit") merged.image = { ...d.image, ...merged.image };
 		if (merged.type === "task" && !("lines" in i && Array.isArray(i.lines))) merged.lines = [];
 		if (merged.type === "group" && !("members" in i && Array.isArray(i.members))) merged.members = [];

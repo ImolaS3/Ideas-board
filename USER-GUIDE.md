@@ -227,6 +227,8 @@ Right-click any item and choose **Fill colour…**, **Line colour…** or **Text
 
 Select one or more items and click **Style** in the toolbar (or right-click › **Style…**). You can set the fill colour and pattern, transparency, outline colour, thickness and line type, and the text font, size, bold, italic, colour and alignment.
 
+To change just the text, right-click › **Font…**: pick a font from the list (or **Other…** to type any font name), size, bold, italic, underline and text colour. This works on all the selected items at once, and also when you right-click while typing in an item. **Use the default font** puts back the font set in **Settings › Ideas Board › Text on new items**, which is where you choose the font, size, style and colour that new items start with.
+
 <img src="images/style.png" alt="The Style window" width="340">
 
 Every colour picker shares the same **12 colour swatches**. Right-click a swatch to save the current colour into it.
@@ -243,7 +245,7 @@ Click **Board background** in the toolbar to choose a colour, or a picture that 
 
 ### Arrange
 
-Select several items (drag a box around them, or Shift-click), then click **Arrange** to line them up, make them the same size, or tidy them into a neat grid with **Auto-arrange**.
+Select several items (drag a box around them, or Shift-click), then click **Arrange** to line them up, make them the same size, or tidy them into a neat grid with **Auto-arrange**. Auto-arrange places the items in rows starting in the top-left corner of the board, with the X spacing in from the left edge and between items, and the Y spacing down from the top and between rows. New boards start with the spacing set in **Settings › Ideas Board › Auto-arrange spacing for new boards** (40 pixels each to begin with).
 
 **Space evenly side to side** and **Space evenly top to bottom** put the items in a row or column with the gap shown in the menu, keeping their order. The first item stays where it is. Use **Set gap side to side…** or **Set gap top to bottom…** to change the gap first. If you select only a group, its items are spaced and the group resizes to fit.
 

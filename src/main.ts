@@ -5,10 +5,11 @@
  * file-menu entries and the settings tab.
  */
 import { App, Notice, Platform, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TFile, WorkspaceLeaf } from "obsidian";
-import { DEFAULT_SETTINGS, IdeasBoardSettings } from "./types";
+import { DEFAULT_SETTINGS, IdeasBoardSettings, setTextDefaults } from "./types";
 import { BoardStore, PROPERTY } from "./store";
 import { SchemeKind, normaliseScheme, takeNextColour } from "./colours";
 import { groupSettings, schemeSettings } from "./settingsColours";
+import { fontControls } from "./fontModal";
 import { NoteImages } from "./images";
 import { IdeasBoardView, VIEW_TYPE } from "./view";
 import { BoardPickerModal, TextPromptModal, setSwatchStore, trackPointer } from "./modals";
@@ -40,6 +41,12 @@ export default class IdeasBoardPlugin extends Plugin {
 			postit: normaliseScheme(sc.postit, DEFAULT_SETTINGS.schemes.postit),
 		};
 		this.settings.group = { ...DEFAULT_SETTINGS.group, ...this.settings.group };
+		const ar: Partial<IdeasBoardSettings["arrange"]> = this.settings.arrange ?? {};
+		const gap = (v: unknown, d: number) => (typeof v === "number" && v >= 0 ? v : d);
+		this.settings.arrange = { dx: gap(ar.dx, DEFAULT_SETTINGS.arrange.dx), dy: gap(ar.dy, DEFAULT_SETTINGS.arrange.dy) };
+		this.settings.text = { ...DEFAULT_SETTINGS.text, ...this.settings.text };
+		if (!/^#[0-9a-f]{6}$/i.test(this.settings.text.textColor)) this.settings.text.textColor = DEFAULT_SETTINGS.text.textColor;
+		setTextDefaults(() => this.settings.text);
 		if (!/^#[0-9a-f]{6}$/i.test(this.settings.boardColor ?? "")) this.settings.boardColor = DEFAULT_SETTINGS.boardColor;
 		setNoteBrowserHooks({
 			get: (kind) => kind === "note" ? this.settings.noteFolders
@@ -231,6 +238,19 @@ class IdeasBoardSettingTab extends PluginSettingTab {
 				name: "Grid spacing for new boards",
 				desc: "In pixels",
 				render: (row) => { number(row, s.defaultGrid, 4, (n) => (s.defaultGrid = n)); },
+			},
+			{
+				name: "Auto-arrange spacing for new boards",
+				desc: "X (side to side) and Y (top to bottom) gaps in pixels. Auto-arrange also leaves the X gap at the left edge of the board and the Y gap at the top. Each board then remembers the last spacing you used on it.",
+				render: (row) => {
+					number(row, s.arrange.dx, 0, (n) => (s.arrange = { ...s.arrange, dx: Math.round(n) }));
+					number(row, s.arrange.dy, 0, (n) => (s.arrange = { ...s.arrange, dy: Math.round(n) }));
+				},
+			},
+			{
+				type: "group",
+				heading: "Text on new items",
+				items: fontControls(s.text, save),
 			},
 			// colour schemes for new boards and post-its, then group border defaults (settingsColours.ts)
 			schemeSettings(this.app, s, "board", save, redraw),

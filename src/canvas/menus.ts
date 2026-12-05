@@ -12,7 +12,7 @@ import { groupOf, groupsOf, isGroup } from "./groups";
 import { geometry } from "../connectors";
 import { clipboardImage, findNotePictures, PictureChoiceModal } from "../pictures";
 import { NumbersModal } from "../media";
-import { badImages, MEDIA, shared } from "./state";
+import { badImages, hasText, MEDIA, shared } from "./state";
 import { LabelModal, ShapePickerModal } from "./dialogs";
 import { CanvasActions } from "./actions";
 
@@ -23,6 +23,7 @@ export abstract class CanvasMenus extends CanvasActions {
 		const ids = [...this.selected];
 		const many = ids.length > 1;
 		if (!many && isGroup(it)) return this.groupMenu(e, it);
+		if (this.editing === it.id) return this.textMenu(e, it);
 		const m = new Menu();
 		if (!many) {
 			if (it.type === "postit") {
@@ -87,6 +88,7 @@ export abstract class CanvasMenus extends CanvasActions {
 		m.addItem((i) => i.setTitle("Fill colour…").setIcon("paint-bucket").onClick(recolour("fill")));
 		m.addItem((i) => i.setTitle("Line colour…").setIcon("pen-line|pencil").onClick(recolour("outline")));
 		m.addItem((i) => i.setTitle("Text colour…").setIcon("type|text").onClick(recolour("textColor")));
+		if (this.selectedItems().some(hasText)) m.addItem((i) => i.setTitle("Font…").setIcon("case-sensitive").onClick(() => this.openFont(this.selectedItems())));
 		m.addItem((i) => i.setTitle("Style…").setIcon("palette").onClick(() => this.openStyle(this.selectedItems())));
 		// grouping
 		const loose = this.selectedItems().filter((x) => !isGroup(x));
@@ -109,6 +111,23 @@ export abstract class CanvasMenus extends CanvasActions {
 		if (many) { m.addSeparator(); this.arrangeMenu(m); }
 		m.addSeparator();
 		m.addItem((i) => i.setTitle("Move to board…").setIcon("arrow-right-left").onClick(() => this.pickMoveTarget(ids)));
+		m.showAtMouseEvent(e);
+	}
+
+	/**
+	 * Right-click menu while typing in an item: the font options. They change all the text in the
+	 * item, so editing finishes first and what was typed is kept.
+	 */
+	protected textMenu(e: MouseEvent, it: BoardItem) {
+		const m = new Menu();
+		const st = it.style;
+		m.addItem((i) => i.setTitle("Font…").setIcon("case-sensitive").onClick(() => this.openFont([it])));
+		const flip = (key: "bold" | "italic" | "underline") => () => { this.finishEdit(); this.snapshot(); st[key] = !st[key]; this.commit(); };
+		m.addItem((i) => i.setTitle("Bold").setIcon("bold").setChecked(st.bold).onClick(flip("bold")));
+		m.addItem((i) => i.setTitle("Italic").setIcon("italic").setChecked(st.italic).onClick(flip("italic")));
+		m.addItem((i) => i.setTitle("Underline").setIcon("underline").setChecked(st.underline).onClick(flip("underline")));
+		m.addSeparator();
+		m.addItem((i) => i.setTitle("Finish editing").setIcon("check").onClick(() => this.finishEdit()));
 		m.showAtMouseEvent(e);
 	}
 

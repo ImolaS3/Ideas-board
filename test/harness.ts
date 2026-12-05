@@ -1,6 +1,7 @@
 // Sample vault for the tests: a few notes and pictures, an old-style board file, and about 6,000 notes in folders.
 import { App, menus, modals, notices } from "./shim";
 import Plugin from "../src/main";
+import { newBoard, newItem } from "../src/types";
 const pic = (c: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><rect width="200" height="120" fill="${c}"/><circle cx="100" cy="60" r="40" fill="#fff8"/></svg>`;
 const app = new App();
 app.vault.add("Ideas/Steam engine.md", "# Steam engine\n![[engine.svg]]\nLinks to [[Boiler]]");
@@ -27,5 +28,5 @@ app.vault.add("Ideas Board/board-oldid123.json", JSON.stringify({ version: 1, id
 	(window as any).bigCount = n;
 }
 const plugin = new (Plugin as any)(app, { id: "ideas-board" });
-(window as any).T = { app, plugin, menus, modals, notices };
+(window as any).T = { app, plugin, menus, modals, notices, newBoard, newItem };
 plugin.onload().then(() => { (window as any).ready = true; });

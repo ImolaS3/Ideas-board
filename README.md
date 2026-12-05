@@ -67,10 +67,13 @@ https://github.com/user-attachments/assets/7dbe6239-63b3-4f7d-8bfa-d9aad8ca6d6e
   backs up with everything else.
 - **Styling.** Fill, outline, 20 line types, text, patterns, 12 shared colour swatches, board backgrounds and
   grid. Right-click any item for fill, line and text colour.
+- **Fonts.** Choose the font, size, bold, italic, underline and colour that new items start with in settings.
+  Right-click › **Font…** changes them on any selected items, also while you are typing in one.
 - **Colour schemes.** New boards and new post-its can take one colour, your own 10 colour squares in turn (save
   and load them as palettes), or a rainbow theme. The toolbar's **Board colours** and **Post-it colours**
   buttons recolour existing boards or post-its in one go. Board tabs take their board's colour.
-- **Arrange tools.** Align, space evenly with a gap you choose, same size, tidy into a grid, bring to front / send to back, lock.
+- **Arrange tools.** Align, space evenly with a gap you choose, same size, tidy into a grid with even margins
+  (default spacing set in settings), bring to front / send to back, lock.
 - **Big vaults.** Choosing a note, picture, video, sound file or PDF uses a folder browser with favourite and
   recent folders and search inside a folder, so it stays fast with thousands of files.
 - **Undo and redo.** Cmd+Z / Shift+Cmd+Z on a Mac, Ctrl+Z / Ctrl+Y on Windows and Linux.

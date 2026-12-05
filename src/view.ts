@@ -545,7 +545,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 			line.addEventListener("click", () => c.openStyle(c.selectedItems()));
 			const font = top.createDiv({ cls: "ib-st-group ib-st-click", attr: { "aria-label": "Click to change the style" } });
 			font.createSpan({ cls: "ib-st-label", text: "Font" });
-			font.createSpan({ text: `${st.font || "Default"} ${st.fontSize}px${st.bold ? " bold" : ""}${st.italic ? " italic" : ""}` });
+			font.createSpan({ text: `${st.font || "Default"} ${st.fontSize}px${st.bold ? " bold" : ""}${st.italic ? " italic" : ""}${st.underline ? " underline" : ""}` });
 			const tc = font.createSpan({ cls: "ib-st-swatch" }); tc.style.background = st.textColor;
 			font.addEventListener("click", () => c.openStyle(c.selectedItems()));
 			if (it.locked) top.createDiv({ cls: "ib-st-group", text: "Locked" });
