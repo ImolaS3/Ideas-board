@@ -1087,6 +1087,87 @@ require('fs').mkdirSync(out, { recursive: true });
     ok(await page.evaluate(() => document.getElementById('ib-second-window').contentDocument.querySelectorAll('.ib-linetype-pop').length === 1 && !document.querySelector('.ib-linetype-pop')), 'The line type picker also opens in the Settings window');
     await page.evaluate(() => { T.plugin.settingTab.containerEl.remove(); document.getElementById('ib-second-window').remove(); });
   }
+  // ----- board groups on the Home page -----
+  {
+    await page.click('.ib-tab-home'); await sleep(150);
+    if (await page.$('.ib-crumbs')) { await page.click('.ib-tab-home'); await sleep(150); }
+    ok(await page.isVisible('.ib-home-bar') && await page.isVisible('.ib-home-nav'), 'Home has its own toolbar and a list of groups on the left');
+    const names = await page.evaluate(() => T.plugin.store.sorted().map(b => b.name));
+    await page.click('.ib-home-bar .ib-tool:has-text("New group")');
+    await page.fill('.modal input', 'Hobbies'); await page.click('.modal button:has-text("Create")'); await sleep(200);
+    ok(await page.isVisible('.ib-group-tile:has-text("Hobbies")'), 'New group makes a group tile on Home');
+    ok(await page.textContent('.ib-group-tile .ib-thumb-meta') === '0 boards', 'A new group is empty');
+    // drag a board tile onto the group tile
+    const dragTo = (from, to) => page.evaluate(([f, t]) => {
+      const dt = new DataTransfer(); const a = document.querySelector(f), b = document.querySelector(t);
+      a.dispatchEvent(new DragEvent('dragstart', { dataTransfer: dt, bubbles: true }));
+      b.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+      b.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, [from, to]);
+    const first = names[0];
+    const firstId = await page.evaluate(n => T.plugin.store.sorted().find(b => b.name === n).id, first);
+    await dragTo(`.ib-home .ib-thumb[data-board="${firstId}"]`, '.ib-group-tile'); await sleep(200);
+    ok(await page.evaluate(id => T.plugin.settings.boardGroups[0].boards.includes(id), firstId), `Dragging "${first}" onto the group tile puts it in the group`);
+    ok(!(await page.$(`.ib-home .ib-thumb[data-board="${firstId}"]`)) && await page.textContent('.ib-group-tile .ib-thumb-meta') === '1 board', '...it leaves the loose boards and the tile says 1 board');
+    ok(await page.$$eval('.ib-group-tile .ib-stack-layer', e => e.length) === 1, '...and the tile shows its picture in the stack');
+    // right-click Move to group…
+    const second = names[1];
+    const secondId = await page.evaluate(n => T.plugin.store.sorted().find(b => b.name === n).id, second);
+    await page.click(`.ib-home .ib-thumb[data-board="${secondId}"]`, { button: 'right' });
+    ok(await page.evaluate(() => window.lastMenu.items.some(i => i.title === 'Move to group…')), 'Right-clicking a board offers Move to group…');
+    await page.evaluate(() => window.lastMenu.items.find(i => i.title === 'Move to group…').cb());
+    ok(await page.evaluate(() => window.lastMenu.items.map(i => i.title).join('|')) === 'Hobbies|Not in a group|New group…', 'Move to group… lists the groups, Not in a group and New group…');
+    await page.evaluate(() => window.lastMenu.items[0].cb()); await sleep(200);
+    ok(await page.textContent('.ib-group-tile .ib-thumb-meta') === '2 boards', 'Move to group… puts the second board in too (2 boards)');
+    ok(await page.$$eval('.ib-nav-board', e => e.map(x => x.textContent)).then(l => l.includes(first) && l.includes(second)), 'The list on the left shows the group with its boards beneath');
+    await page.screenshot({ path: out + '/40-home-groups.png' });
+    // open the group
+    await page.dblclick('.ib-group-tile'); await sleep(200);
+    const crumb = (await page.textContent('.ib-crumbs')).replace(/[^A-Za-z]/g, ''); ok(crumb === 'HomeHobbies', 'Double-clicking a group opens its page with a Home > Hobbies breadcrumb');
+    ok(await page.$$eval('.ib-home .ib-thumb[data-board]', e => e.length) === 2, '...showing just its 2 boards');
+    await page.screenshot({ path: out + '/41-group-page.png' });
+    // new board inside a group page joins the group
+    await page.click('.ib-home-bar .ib-tool:has-text("New board")');
+    await page.fill('.modal input', 'Model steam boat'); await page.click('.modal button:has-text("Create")'); await sleep(300);
+    const boatId = await page.evaluate(() => T.plugin.view().canvas.board.id);
+    ok(await page.evaluate(id => T.plugin.settings.boardGroups[0].boards.includes(id), boatId), 'A new board made on a group page goes into that group');
+    ok(await page.evaluate(() => document.querySelector('.ib-tab.is-active').classList.contains('in-group')), 'Its tab gets the group colour stripe');
+    // Home tab goes back to the group page, clicking Home again goes to the top
+    await page.click('.ib-tab-home'); await sleep(150);
+    ok(await page.isVisible('.ib-crumbs'), 'From a board, the Home tab returns to the group page you were on');
+    // close all, then open all in group
+    await page.click('.ib-home-bar .ib-tool:has-text("Close all tabs")'); await sleep(150);
+    ok(await page.$$eval('.ib-tab[data-board]', e => e.length) === 0, 'Close all tabs closes every board tab');
+    await page.click('.ib-home-bar .ib-tool:has-text("Open all in group")'); await sleep(250);
+    ok(await page.$$eval('.ib-tab[data-board]', e => e.length) === 3 && await page.isVisible('.ib-viewport'), 'Open all in group opens its 3 boards as tabs');
+    await page.click('.ib-tab-home'); await sleep(150);
+    await page.click('.ib-tab-home'); await sleep(150);
+    ok(!(await page.$('.ib-crumbs')) && await page.isVisible('.ib-group-tile'), 'Clicking Home while on Home goes back to the top');
+    // find box
+    await page.fill('.ib-find input', 'steam'); await sleep(100);
+    ok((await page.textContent('.ib-find-list')).includes('Model steam boat'), 'The find box lists matching boards from any group');
+    await page.screenshot({ path: out + '/42-find.png' });
+    await page.press('.ib-find input', 'Enter'); await sleep(250);
+    ok(await page.evaluate(() => T.plugin.view().canvas?.board.name) === 'Model steam boat', 'Enter opens the board that was found');
+    await page.click('.ib-tab-home'); await sleep(150);
+    if (await page.$('.ib-crumbs')) { await page.click('.ib-tab-home'); await sleep(150); }
+    // hide and show the list
+    await page.click('.ib-nav-hide'); await sleep(100);
+    ok(!(await page.$('.ib-home-nav')), 'The list of groups can be hidden');
+    await page.click('.ib-home-bar .ib-tool >> nth=0'); await sleep(100);
+    ok(await page.isVisible('.ib-home-nav'), '...and shown again from the toolbar');
+    // drag a board onto Home in the list takes it out of the group
+    await dragTo(`.ib-nav-board[data-board="${secondId}"]`, '.ib-nav-home'); await sleep(200);
+    ok(await page.evaluate(id => !T.plugin.settings.boardGroups[0].boards.includes(id), secondId), 'Dragging a board onto Home in the list takes it out of the group');
+    // settings survive a reload of the plugin settings
+    ok(await page.evaluate(() => JSON.stringify(T.plugin.settings.boardGroups.map(g => [g.name, g.boards.length]))) === '[["Hobbies",2]]', 'The group is saved in the settings');
+    // delete the group: boards are kept
+    const before = await page.evaluate(() => T.plugin.store.boards.size);
+    await page.click('.ib-group-tile', { button: 'right' });
+    await page.evaluate(() => window.lastMenu.items.find(i => i.title === 'Delete group…').cb());
+    await page.click('.modal button:has-text("Delete group")'); await sleep(200);
+    ok(await page.evaluate(() => T.plugin.settings.boardGroups.length) === 0 && await page.evaluate(() => T.plugin.store.boards.size) === before && !(await page.$('.ib-group-tile')), 'Deleting a group keeps its boards; they go back onto Home');
+  }
   ok(errors.length === 0, 'No script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
   resSrv.close();

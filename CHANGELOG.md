@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+- **Board groups.** Sort your boards into groups such as Hobbies, House or Car. Each group shows on Home as one stacked tile with a count of its boards. Double-click a group to see just its boards, with a **Home > group** trail at the top to go back.
+- Put a board in a group by dragging it onto the group (on Home or in the list on the left), or right-click it and choose **Move to group…**. Boards not in a group stay on Home as before.
+- Right-click a group to open it, open all its boards, add a board to it, rename it, change its colour or delete it. Deleting a group keeps its boards.
+- **Home toolbar:** New group, New board, Open all (opens every board in the group as tabs), Close all tabs, and a **Find a board** box that finds a board in any group as you type.
+- A list of groups and their boards down the left of Home. Click a group to show it, or a board to open it. Hide it with the arrows at its top, and show it again with the first toolbar button.
+- Tabs of boards in a group get a stripe in the group's colour.
+- A new board joins the group you're in.
+
 ## 1.1.1
 
 - Tidied one line of code so that Obsidian's automatic review passes. No change to how the plugin works.

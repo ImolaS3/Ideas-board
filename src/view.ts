@@ -12,6 +12,7 @@ import { ConfirmModal, TextPromptModal } from "./modals";
 import { ApplySchemeModal } from "./schemeModal";
 import { SHAPES, lineTypeName, shapeIcon } from "./shapes";
 import { NumbersModal } from "./media";
+import { HomePage, groupOfBoard, setBoardGroup } from "./home";
 
 export const VIEW_TYPE = "ideas-board-view";
 
@@ -60,7 +61,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 	private histories = new Map<string, { undo: string[]; redo: string[] }>();
 	private views = new Map<string, { zoom: number; panX: number; panY: number }>();
 	private collapsed = new Set<string>();
-	private homeSelected: string | null = null;
+	private home = new HomePage(this);
 	private unsub: (() => void) | null = null;
 	private statusFrame = 0;
 
@@ -80,6 +81,8 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 	get images() { return this.plugin.images; }
 	/** Plugin settings. */
 	get settings() { return this.plugin.settings; }
+	/** Save the plugin settings (board groups live there too). */
+	saveSettings() { void this.plugin.saveSettings(); }
 
 	/** Build the view when the tab opens. */
 	async onOpen() {
@@ -97,6 +100,8 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 		// drop tabs for boards that no longer exist
 		this.settings.openTabs = this.settings.openTabs.filter((id) => this.store.get(id));
 		if (this.settings.activeTab && !this.store.get(this.settings.activeTab)) this.settings.activeTab = null;
+		// forget boards that no longer exist from their groups
+		for (const g of this.settings.boardGroups) g.boards = g.boards.filter((id) => this.store.get(id));
 		this.unsub = this.store.onChange((id) => this.storeChanged(id));
 		this.show(this.settings.activeTab);
 		this.registerEvent(this.app.workspace.on("resize", () => this.avoidObsidianStatusBar()));
@@ -132,7 +137,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 	}
 	/** Redraw the home page if it is showing. */
 	private renderHomeIfShown() {
-		if (!this.canvas && this.mainEl) this.renderHome();
+		if (!this.canvas && this.mainEl) this.home.render(this.mainEl);
 	}
 
 	// ---------- switching ----------
@@ -148,7 +153,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 			this.toolbarEl.hide();
 			this.statusEl.hide();
 			this.renderTabs();
-			this.renderHome();
+			this.home.render(this.mainEl);
 			return;
 		}
 		this.toolbarEl.show();
@@ -197,12 +202,27 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 		}
 	}
 
-	/** Ask for a name, create a board, then call `fn` with it. */
+	/**
+	 * Ask for a name, create a board, then call `fn` with it. The new board joins the group you are in:
+	 * the open board's group, or on Home the group whose page is showing.
+	 */
 	newBoardThen(fn: (b: Board) => void) {
+		const groupId = this.canvas ? groupOfBoard(this.settings, this.canvas.board.id)?.id ?? null : this.home.current?.id ?? null;
 		new TextPromptModal(this.app, "New board", "", "Create", async (name) => {
 			const b = await this.store.create(name, this.plugin.nextColour("board"));
+			if (groupId) { setBoardGroup(this.settings, b.id, groupId); void this.plugin.saveSettings(); }
 			fn(b);
 		}).open();
+	}
+	/** Open several boards as tabs and show the first. */
+	openAll(ids: string[]) {
+		for (const id of ids) if (this.store.get(id) && !this.settings.openTabs.includes(id)) this.settings.openTabs.push(id);
+		if (ids.length) this.show(ids[0]);
+	}
+	/** Close every board tab (the boards are kept) and show Home. */
+	closeAllTabs() {
+		this.settings.openTabs = [];
+		this.show(null);
 	}
 	/** Ask for a new name for a board. */
 	renameBoard(id: string) {
@@ -211,7 +231,7 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 		new TextPromptModal(this.app, "Rename board", b.name, "Rename", async (name) => {
 			await this.store.rename(id, name);
 			this.renderTabs();
-			if (!this.canvas) this.renderHome();
+			if (!this.canvas) this.home.render(this.mainEl);
 			this.selectionChanged();
 		}).open();
 	}
@@ -223,21 +243,23 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 			const wasOpen = this.settings.openTabs.includes(id);
 			this.settings.openTabs = this.settings.openTabs.filter((x) => x !== id);
 			if (this.settings.activeTab === id) this.settings.activeTab = null;
+			setBoardGroup(this.settings, id, null);
 			await this.store.remove(id);
 			void this.plugin.saveSettings();
-			if (wasOpen) this.show(this.settings.activeTab); else this.renderHome();
+			if (wasOpen) this.show(this.settings.activeTab); else this.home.render(this.mainEl);
 			new Notice(`Deleted the board "${b.name}".`);
 		}, true).open();
 	}
 
 	// ---------- tabs ----------
-	private renderTabs() {
+	renderTabs() {
 		const el = this.tabsEl;
 		el.empty();
 		const home = el.createDiv({ cls: "ib-tab ib-tab-home" + (this.canvas ? "" : " is-active"), attr: { "aria-label": "Home: all boards" } });
 		setIcon(home.createSpan({ cls: "ib-tab-icon" }), "layout-grid|grid-2x2|home");
 		home.createSpan({ cls: "ib-tab-name", text: "Home" });
-		home.addEventListener("click", () => this.show(null));
+		// from a board, Home goes back to the group page you were on; on Home it goes to the top
+		home.addEventListener("click", () => { if (this.canvas) this.show(null); else this.home.goTo(null); });
 		home.addEventListener("contextmenu", (e) => this.tabMenu(e, null));
 
 		for (const id of this.settings.openTabs) {
@@ -246,6 +268,12 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 			const t = el.createDiv({ cls: "ib-tab" + (this.canvas?.board.id === id ? " is-active" : ""), attr: { draggable: "true" } });
 			t.dataset.board = id;
 			paintTab(t, b.background.color);
+			const grp = groupOfBoard(this.settings, id);
+			if (grp) {
+				t.addClass("in-group");
+				t.style.setProperty("--ib-tab-group", grp.color);
+				t.setAttr("aria-label", `${b.name} (${grp.name})`);
+			}
 			t.createSpan({ cls: "ib-tab-name", text: b.name });
 			const x = t.createSpan({ cls: "ib-tab-close", attr: { "aria-label": "Close tab" } });
 			setIcon(x, "x");
@@ -303,49 +331,8 @@ export class IdeasBoardView extends ItemView implements CanvasHost {
 	}
 
 	// ---------- home ----------
-	private renderHome() {
-		const main = this.mainEl;
-		main.empty();
-		const home = main.createDiv({ cls: "ib-home" });
-		const head = home.createDiv({ cls: "ib-home-head" });
-		head.createEl("h2", { text: "Your boards" });
-		head.createDiv({ cls: "ib-home-help", text: "Double-click a board to open it. Right-click for more options." });
-		const grid = home.createDiv({ cls: "ib-home-grid" });
-		for (const b of this.store.sorted()) {
-			const card = grid.createDiv({ cls: "ib-thumb" + (this.homeSelected === b.id ? " is-selected" : "") });
-			const pic = card.createDiv({ cls: "ib-thumb-pic" });
-			this.drawThumb(pic, b);
-			card.createDiv({ cls: "ib-thumb-name", text: b.name });
-			card.createDiv({ cls: "ib-thumb-meta", text: `${b.items.length} item${b.items.length === 1 ? "" : "s"}` });
-			card.addEventListener("click", () => { this.homeSelected = b.id; grid.querySelectorAll(".ib-thumb").forEach((x) => x.removeClass("is-selected")); card.addClass("is-selected"); });
-			card.addEventListener("dblclick", () => this.show(b.id));
-			card.addEventListener("contextmenu", (e) => {
-				e.preventDefault();
-				const m = new Menu();
-				m.addItem((i) => i.setTitle("Open").setIcon("folder-open").onClick(() => this.show(b.id)));
-				m.addItem((i) => i.setTitle("Rename board…").setIcon("pencil").onClick(() => this.renameBoard(b.id)));
-				m.addItem((i) => i.setTitle("Delete board…").setIcon("trash-2").onClick(() => this.deleteBoard(b.id)));
-				m.addSeparator();
-				m.addItem((i) => i.setTitle("New board…").setIcon("plus").onClick(() => this.newBoardThen((nb) => this.show(nb.id))));
-				m.showAtMouseEvent(e);
-			});
-		}
-		const add = grid.createDiv({ cls: "ib-thumb ib-thumb-new" });
-		const ap = add.createDiv({ cls: "ib-thumb-pic" });
-		setIcon(ap, "plus");
-		add.createDiv({ cls: "ib-thumb-name", text: "New board" });
-		add.addEventListener("click", () => this.newBoardThen((b) => this.show(b.id)));
-		home.addEventListener("contextmenu", (e) => {
-			if ((e.target as HTMLElement).closest(".ib-thumb")) return;
-			e.preventDefault();
-			const m = new Menu();
-			m.addItem((i) => i.setTitle("New board…").setIcon("plus").onClick(() => this.newBoardThen((b) => this.show(b.id))));
-			m.showAtMouseEvent(e);
-		});
-	}
-
 	/** Small preview of a board for the home page. */
-	private drawThumb(el: HTMLElement, b: Board) {
+	drawThumb(el: HTMLElement, b: Board) {
 		const W = 200, H = 130;
 		const k = Math.min(W / b.width, H / b.height);
 		const mini = el.createDiv({ cls: "ib-thumb-board" });

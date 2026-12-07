@@ -48,6 +48,20 @@ The first time you open it you see the **Home** tab. Every board appears here as
 
 <img src="images/new-board.png" alt="The New board dialog" width="360">
 
+### Groups of boards
+
+When you have many boards, sort them into groups such as *Hobbies*, *House* or *Car*.
+
+- Click **New group** in the Home toolbar, type a name and click **Create**. The group appears as one stacked tile, with the number of boards in it.
+- To put a board in a group, drag its thumbnail onto the group, or right-click it and choose **Move to group…**. A board is in one group at most; boards in no group stay on Home.
+- **Double-click** a group to see just its boards. Click **Home** in the trail at the top to go back, or drop a board on it to take the board out of the group.
+- **Right-click** a group to open all its boards at once, make a new board in it, rename it, change its colour or delete it. Deleting a group keeps its boards.
+- A new board joins the group you are in. Tabs of boards in a group have a stripe in the group's colour.
+
+The Home toolbar also has **Open all** (opens every board on the page as tabs), **Close all tabs**, and a **Find a board** box: type part of a board's name to find it in any group, then click it or press Enter.
+
+The list down the left of Home shows each group with its boards. Click a group to show it, click a board to open it, or drag a board onto a group. Click the arrows at the top of the list to hide it, and the first toolbar button to show it again.
+
 ### Board tabs
 
 Each open board has a tab, coloured to match the board's background. Click **+** to make a new board, click **×** to close a tab (the board itself is kept), and drag tabs to reorder them. Right-click a tab to rename the board or open another one.

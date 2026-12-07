@@ -163,6 +163,12 @@ export interface IdeasBoardSettings {
 	fileFolders: Record<string, { favourites: string[]; recent: string[]; last: string; subfolders: boolean }>;
 	openTabs: string[];
 	activeTab: string | null;
+	/** Groups of boards on the Home page (one level; a board is in at most one group). */
+	boardGroups: BoardGroup[];
+	/** The group whose page the Home tab shows, or null for the top of Home. */
+	homeGroup: string | null;
+	/** Show the list of groups down the left of the Home page. */
+	homeNav: boolean;
 	/** Background colour of new boards when the board colour scheme is "One colour". */
 	boardColor: string;
 	/** How new boards and new post-its get their colours (see ColourScheme). */
@@ -173,6 +179,26 @@ export interface IdeasBoardSettings {
 	arrange: { dx: number; dy: number };
 	/** Starting font for text on new items. */
 	text: TextDefaults;
+}
+
+/** A group of boards on the Home page, e.g. "Hobbies". `boards` holds board ids in no particular order. */
+export interface BoardGroup { id: string; name: string; color: string; boards: string[] }
+
+/** Colours given to new board groups in turn. */
+export const GROUP_COLOURS = ["#e07a5f", "#3d85c6", "#6aa84f", "#e69138", "#8e7cc3", "#c27ba0", "#45818e", "#bf9000"];
+
+/** Tidy board groups read from a settings file: drop anything malformed and keep each board in one group only. */
+export function normaliseBoardGroups(raw: unknown): BoardGroup[] {
+	if (!Array.isArray(raw)) return [];
+	const seen = new Set<string>();
+	const out: BoardGroup[] = [];
+	for (const g of raw as Partial<BoardGroup>[]) {
+		if (!g || typeof g.id !== "string" || typeof g.name !== "string" || seen.has(g.id)) continue;
+		seen.add(g.id);
+		const boards = (Array.isArray(g.boards) ? g.boards : []).filter((b): b is string => typeof b === "string" && !out.some((o) => o.boards.includes(b)));
+		out.push({ id: g.id, name: g.name, color: typeof g.color === "string" && /^#[0-9a-f]{6}$/i.test(g.color) ? g.color : GROUP_COLOURS[out.length % GROUP_COLOURS.length], boards: [...new Set(boards)] });
+	}
+	return out;
 }
 
 /** The font, size and style that new items start with. A blank font means Obsidian's normal font. */
@@ -209,6 +235,9 @@ export const DEFAULT_SETTINGS: IdeasBoardSettings = {
 	fileFolders: {},
 	openTabs: [],
 	activeTab: null,
+	boardGroups: [],
+	homeGroup: null,
+	homeNav: true,
 	boardColor: "#c9e9f6",
 	schemes: {
 		board: { mode: "single", swatches: ["#c9e9f6", "#d7f0d2", "#fff3c4", "#ffd9c2", "#f9d0dc", "#e3d7f7", "#cde4f7", "#d4efe9", "#efe6d8", "#e4e4e4"], palettes: [], rainbow: "spectrum", next: 0 },

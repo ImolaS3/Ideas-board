@@ -5,7 +5,7 @@
  * file-menu entries and the settings tab.
  */
 import { App, Notice, Platform, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TFile, WorkspaceLeaf } from "obsidian";
-import { DEFAULT_SETTINGS, IdeasBoardSettings, setTextDefaults } from "./types";
+import { DEFAULT_SETTINGS, IdeasBoardSettings, normaliseBoardGroups, setTextDefaults } from "./types";
 import { BoardStore, PROPERTY } from "./store";
 import { SchemeKind, normaliseScheme, takeNextColour } from "./colours";
 import { groupSettings, schemeSettings } from "./settingsColours";
@@ -47,6 +47,9 @@ export default class IdeasBoardPlugin extends Plugin {
 		this.settings.text = { ...DEFAULT_SETTINGS.text, ...this.settings.text };
 		if (!/^#[0-9a-f]{6}$/i.test(this.settings.text.textColor)) this.settings.text.textColor = DEFAULT_SETTINGS.text.textColor;
 		setTextDefaults(() => this.settings.text);
+		this.settings.boardGroups = normaliseBoardGroups(this.settings.boardGroups);
+		if (!this.settings.boardGroups.some((g) => g.id === this.settings.homeGroup)) this.settings.homeGroup = null;
+		if (typeof this.settings.homeNav !== "boolean") this.settings.homeNav = true;
 		if (!/^#[0-9a-f]{6}$/i.test(this.settings.boardColor ?? "")) this.settings.boardColor = DEFAULT_SETTINGS.boardColor;
 		setNoteBrowserHooks({
 			get: (kind) => kind === "note" ? this.settings.noteFolders
