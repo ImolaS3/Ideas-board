@@ -4,7 +4,7 @@
 
 Ideas Board turns your Obsidian notes into a corkboard. Each note becomes a post-it with its picture, and you can lay post-its out beside task lists, index cards, photos, videos, sketches and shapes, join them with lines and arrows, and gather related items into groups. It is made for collections of ideas, projects and things to try, where you want to see everything at a glance instead of scrolling through lists.
 
-This guide covers Ideas Board 1.0.
+This guide covers Ideas Board 1.2.
 
 **Contents**
 
@@ -38,9 +38,9 @@ Click the **sticky-note icon** in the left ribbon, or open the command palette (
 
 ### The Home tab
 
-The first time you open it you see the **Home** tab. Every board appears here as a thumbnail, with the number of items on it.
+The first time you open it you see the **Home** tab. Every board appears here as a thumbnail, with the number of items on it. Once you have groups, they appear first, as stacked tiles, with the boards that are not in a group underneath.
 
-![The Home tab, showing a thumbnail for each board](images/home.png)
+![The Home tab, with its toolbar, the list of groups on the left, two groups and a board not in a group](images/home.png)
 
 - **Double-click** a thumbnail to open that board in its own tab.
 - **Right-click** a thumbnail to open, rename or delete the board.
@@ -54,12 +54,20 @@ When you have many boards, sort them into groups such as *Hobbies*, *House* or *
 
 - Click **New group** in the Home toolbar, type a name and click **Create**. The group appears as one stacked tile, with the number of boards in it.
 - To put a board in a group, drag its thumbnail onto the group, or right-click it and choose **Move to group…**. A board is in one group at most; boards in no group stay on Home.
+
+<img src="images/move-to-group.png" alt="Move to group… lists your groups" width="360">
+
 - **Double-click** a group to see just its boards. Click **Home** in the trail at the top to go back, or drop a board on it to take the board out of the group.
+
+![A group's page, with the Home > Hobbies trail at the top](images/group-page.png)
+
 - **Right-click** a group to open all its boards at once, make a new board in it, rename it, change its colour or delete it. Deleting a group keeps its boards.
 - To move several boards at once, select them first: **Cmd-click** (Ctrl-click on Windows) adds or removes a board, **Shift-click** selects every board between two you click, dragging a box from an empty spot selects the boards it touches, and **Cmd+A** selects them all. Then drag any of them onto a group, or right-click and choose **Move to group…**. The toolbar shows how many are selected.
 - A new board joins the group you are in. Tabs of boards in a group have a stripe in the group's colour.
 
 The Home toolbar also has **Open all** (opens every board on the page as tabs), **Close all tabs**, and a **Find a board** box: type part of a board's name to find it in any group, then click it or press Enter.
+
+<img src="images/find-board.png" alt="Finding a board by typing part of its name" width="440">
 
 The list down the left of Home shows each group with its boards. Click a group to show it, click a board to open it, or drag a board onto a group. Click the arrows at the top of the list to hide it, and the first toolbar button to show it again.
 
@@ -126,7 +134,7 @@ Click a post-it to select it. Handles appear around it:
 - Drag one of the four **blue dots** onto another item to draw a line between them.
 - **Double-click** to open the note. Press **Enter** to edit the post-it's title and description.
 
-Right-click a post-it for everything else, including **Change picture**, **Adjust picture** (drag it to move, drag its corner to resize), **Add web link**, **Fill colour**, **Line colour** and **Text colour**, **Put in a group**, **Lock**, **Bring to front** and **Move to board**. Every kind of item has the same colour choices on its right-click menu.
+Right-click a post-it for everything else, including **Change picture**, **Adjust picture** (drag it to move, drag its corner to resize), **Add web link**, **Fill colour**, **Line colour** and **Text colour**, **Font…**, **Put in a group**, **Lock**, **Bring to front** and **Move to board**. Every kind of item has the same colour choices on its right-click menu.
 
 <img src="images/postit-menu.png" alt="The right-click menu for a post-it" width="380">
 
@@ -238,11 +246,19 @@ Drag a **Sketch** tile onto the board, or double-click an existing sketch (or ri
 
 Right-click any item and choose **Fill colour…**, **Line colour…** or **Text colour…** to change just that one thing. If several items are selected, they all change.
 
+### Font
+
+Select one or more items, right-click and choose **Font…** to change the font, size, bold, italic, underline and text colour of all of them at once. The **Sample** line shows how the text will look, and the board changes as you go. Pick a font from the list, or choose **Other…** and type the name of any font installed on your computer. **Use the default font** puts back the font set in **Settings** (see section 10).
+
+<img src="images/font-popup.png" alt="The Font window" width="360">
+
+While you are typing in a post-it, shape, card or task list, right-click to get **Font…**, **Bold**, **Italic** and **Underline** straight away. They change all the text in that item, and what you have typed is kept. **Finish editing** stops typing.
+
+<img src="images/text-menu.png" alt="Right-clicking while typing" width="160">
+
 ### Style
 
-Select one or more items and click **Style** in the toolbar (or right-click › **Style…**). You can set the fill colour and pattern, transparency, outline colour, thickness and line type, and the text font, size, bold, italic, colour and alignment.
-
-To change just the text, right-click › **Font…**: pick a font from the list (or **Other…** to type any font name), size, bold, italic, underline and text colour. This works on all the selected items at once, and also when you right-click while typing in an item. **Use the default font** puts back the font set in **Settings › Ideas Board › Text on new items**, which is where you choose the font, size, style and colour that new items start with.
+Select one or more items and click **Style** in the toolbar (or right-click › **Style…**). You can set the fill colour and pattern, transparency, outline colour, thickness and line type, and the text colour, font, size, bold, italic, underline and alignment.
 
 <img src="images/style.png" alt="The Style window" width="340">
 
@@ -260,7 +276,9 @@ Click **Board background** in the toolbar to choose a colour, or a picture that 
 
 ### Arrange
 
-Select several items (drag a box around them, or Shift-click), then click **Arrange** to line them up, make them the same size, or tidy them into a neat grid with **Auto-arrange**. Auto-arrange places the items in rows starting in the top-left corner of the board, with the X spacing in from the left edge and between items, and the Y spacing down from the top and between rows. New boards start with the spacing set in **Settings › Ideas Board › Auto-arrange spacing for new boards** (40 pixels each to begin with).
+Select several items (drag a box around them, or Shift-click), then click **Arrange** to line them up, make them the same size, or tidy them into a neat grid with **Auto-arrange**.
+
+**Auto-arrange** asks for the X spacing (side to side) and Y spacing (top to bottom), then lays the items out in rows from the top-left corner of the board: the X spacing in from the left edge and between items, and the Y spacing down from the top and between rows. If two or more items are selected, only those are arranged (they move to the top-left corner too); otherwise everything on the board that isn't locked is. Each board remembers the spacing you used last; new boards start with the spacing set in **Settings**.
 
 **Space evenly side to side** and **Space evenly top to bottom** put the items in a row or column with the gap shown in the menu, keeping their order. The first item stays where it is. Use **Set gap side to side…** or **Set gap top to bottom…** to change the gap first. If you select only a group, its items are spaced and the group resizes to fit.
 
@@ -288,6 +306,10 @@ Open **Settings › Ideas Board**. The first settings choose where files go and 
 
 <img src="images/settings.png" alt="Folders and sizes" width="400">
 
+Below those, **Auto-arrange spacing for new boards** sets the X and Y spacing that new boards start with (40 pixels each to begin with), and **Text on new items** sets the font, size, bold, italic, underline and text colour of the post-its, shapes, cards and task lists you add from now on. To change items already on a board, use **Font…** (see section 8).
+
+<img src="images/settings-text.png" alt="Auto-arrange spacing and the font for new items" width="460">
+
 ### Where things are saved
 
 Everything is kept as ordinary files in your vault, so it syncs and backs up with your notes.
@@ -297,7 +319,7 @@ Everything is kept as ordinary files in your vault, so it syncs and backs up wit
 | Boards | `Ideas Board/<Board name>.board.json` (one file per board) |
 | Pictures, sketches, recordings and files added from your computer | `Ideas Board/Media/` |
 | Which board a note is on | A `board` property in the note |
-| Settings, favourite folders, colour squares and palettes | The plugin's own `data.json` |
+| Settings (including the font for new items), favourite folders, colour squares and palettes | The plugin's own `data.json` |
 
 ### Colours of new boards and post-its
 
@@ -339,3 +361,4 @@ On Windows and Linux, use **Ctrl** where a Mac uses **Cmd**.
 | Pan | Space + drag, or middle-drag | Space + drag, or middle-drag |
 | Open a post-it's note, or any item | Double-click | Double-click |
 | More options | Right-click | Right-click |
+| Font, bold, italic or underline while typing | Right-click | Right-click |

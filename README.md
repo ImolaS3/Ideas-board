@@ -65,6 +65,9 @@ https://github.com/user-attachments/assets/7dbe6239-63b3-4f7d-8bfa-d9aad8ca6d6e
   works with graphics tablets.
 - **Many boards in tabs.** Each board is a single `<Board name>.board.json` file in your vault, so it syncs and
   backs up with everything else.
+- **Board groups on Home.** Sort boards into groups such as Hobbies or House. Each group shows as one stacked
+  tile; double-click it to see its boards. Drag boards onto a group (select several with Cmd/Ctrl-click,
+  Shift-click or a drag box), open or close all tabs at once, and find any board by name from the Home toolbar.
 - **Styling.** Fill, outline, 20 line types, text, patterns, 12 shared colour swatches, board backgrounds and
   grid. Right-click any item for fill, line and text colour.
 - **Fonts.** Choose the font, size, bold, italic, underline and colour that new items start with in settings.
