@@ -185,6 +185,11 @@
 .ib-group-title .ib-nav-dot { width: 16px; height: 16px; border-radius: 4px; }
 .ib-thumb.is-drop-target { border-color: var(--interactive-accent); background: var(--interactive-accent-hover); }
 .ib-thumb.is-moving { opacity: 0.5; }
+.ib-home { position: relative; outline: none; }
+.ib-marquee { position: absolute; left: var(--ib-mq-l); top: var(--ib-mq-t); width: var(--ib-mq-w); height: var(--ib-mq-h); border: 1px solid var(--interactive-accent); background: color-mix(in srgb, var(--interactive-accent) 15%, transparent); pointer-events: none; z-index: 5; }
+.ib-sel-info { display: none; align-items: center; gap: 4px; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--background-modifier-border); }
+.ib-sel-info.is-shown { display: flex; }
+.ib-sel-count { font-size: var(--font-ui-small); font-weight: 600; color: var(--interactive-accent); }
 .ib-group-tile .ib-thumb-pic.ib-stack { position: relative; background: color-mix(in srgb, var(--ib-group) 55%, #4a4f57); }
 .ib-group-tile .ib-thumb-name { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .ib-group-tile .ib-thumb-name .ib-nav-dot { background: var(--ib-group); }

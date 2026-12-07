@@ -56,6 +56,7 @@ When you have many boards, sort them into groups such as *Hobbies*, *House* or *
 - To put a board in a group, drag its thumbnail onto the group, or right-click it and choose **Move to group…**. A board is in one group at most; boards in no group stay on Home.
 - **Double-click** a group to see just its boards. Click **Home** in the trail at the top to go back, or drop a board on it to take the board out of the group.
 - **Right-click** a group to open all its boards at once, make a new board in it, rename it, change its colour or delete it. Deleting a group keeps its boards.
+- To move several boards at once, select them first: **Cmd-click** (Ctrl-click on Windows) adds or removes a board, **Shift-click** selects every board between two you click, dragging a box from an empty spot selects the boards it touches, and **Cmd+A** selects them all. Then drag any of them onto a group, or right-click and choose **Move to group…**. The toolbar shows how many are selected.
 - A new board joins the group you are in. Tabs of boards in a group have a stripe in the group's colour.
 
 The Home toolbar also has **Open all** (opens every board on the page as tabs), **Close all tabs**, and a **Find a board** box: type part of a board's name to find it in any group, then click it or press Enter.

@@ -70,7 +70,10 @@ export function addGroup(s: IdeasBoardSettings, name: string): BoardGroup {
 export class HomePage {
 	/** Groups folded up in the list on the left. */
 	private folded = new Set<string>();
-	private selected: string | null = null;
+	/** Board tiles selected on the page (click, Cmd/Ctrl-click, Shift-click or drag a box). */
+	private selected = new Set<string>();
+	/** Where a Shift-click range starts. */
+	private anchor: string | null = null;
 	private findText = "";
 
 	constructor(private host: HomeHost) {}
@@ -84,6 +87,7 @@ export class HomePage {
 	}
 	/** Show a group's page (null = top of Home). */
 	goTo(groupId: string | null) {
+		this.selected.clear();
 		this.s.homeGroup = groupId;
 		this.save();
 		this.render();
@@ -129,7 +133,14 @@ export class HomePage {
 		});
 		open.toggleClass("is-disabled", !list.length);
 		btn("x-square|x", "Close all tabs", "Close every board tab (the boards are kept)", () => this.host.closeAllTabs());
+		const sel = bar.createDiv({ cls: "ib-sel-info" });
+		sel.createSpan({ cls: "ib-sel-count" });
+		const mv = sel.createDiv({ cls: "ib-tool", attr: { "aria-label": "Move the selected boards to a group" } });
+		setIcon(mv, "folder-input|folder");
+		mv.createSpan({ cls: "ib-tool-label", text: "Move to group…" });
+		mv.addEventListener("click", (e) => this.pickGroup(e, [...this.selected]));
 		this.renderFind(bar);
+		this.paintSelection();
 	}
 
 	/** The find box: type part of a board's name to jump to it, from any group. */
@@ -233,7 +244,17 @@ export class HomePage {
 
 	// ----- the main area -----
 	private renderPage(parent: HTMLElement) {
-		const home = parent.createDiv({ cls: "ib-home" });
+		const home = parent.createDiv({ cls: "ib-home", attr: { tabindex: "-1" } });
+		this.marquee(home);
+		home.addEventListener("keydown", (e) => {
+			if ((e.target as HTMLElement).closest("input")) return;
+			if (e.key === "Escape") { this.selected.clear(); this.paintSelection(); }
+			else if (e.key.toLowerCase() === "a" && (e.metaKey || e.ctrlKey)) {
+				e.preventDefault();
+				home.querySelectorAll<HTMLElement>(".ib-thumb[data-board]").forEach((t) => this.selected.add(t.dataset.board!));
+				this.paintSelection();
+			}
+		});
 		home.addEventListener("contextmenu", (e) => {
 			if ((e.target as HTMLElement).closest(".ib-thumb")) return;
 			e.preventDefault();
@@ -281,12 +302,12 @@ export class HomePage {
 	private boardGrid(home: HTMLElement, boards: Board[]) {
 		const grid = home.createDiv({ cls: "ib-home-grid" });
 		for (const b of boards) {
-			const card = grid.createDiv({ cls: "ib-thumb" + (this.selected === b.id ? " is-selected" : ""), attr: { draggable: "true" } });
+			const card = grid.createDiv({ cls: "ib-thumb" + (this.selected.has(b.id) ? " is-selected" : ""), attr: { draggable: "true" } });
 			card.dataset.board = b.id;
 			this.host.drawThumb(card.createDiv({ cls: "ib-thumb-pic" }), b);
 			card.createDiv({ cls: "ib-thumb-name", text: b.name });
 			card.createDiv({ cls: "ib-thumb-meta", text: `${b.items.length} item${b.items.length === 1 ? "" : "s"}` });
-			card.addEventListener("click", () => { this.selected = b.id; grid.querySelectorAll(".ib-thumb").forEach((x) => x.removeClass("is-selected")); card.addClass("is-selected"); });
+			card.addEventListener("click", (e) => this.clickTile(e, b.id, boards));
 			card.addEventListener("dblclick", () => this.host.show(b.id));
 			card.addEventListener("contextmenu", (e) => this.boardMenu(e, b));
 			this.dragSource(card, b.id);
@@ -322,7 +343,9 @@ export class HomePage {
 	// ----- drag a board onto a group -----
 	private dragSource(el: HTMLElement, boardId: string) {
 		el.addEventListener("dragstart", (e) => {
-			e.dataTransfer?.setData(DRAG_BOARD, boardId);
+			// dragging one of several selected boards drags them all
+			const ids = this.selected.has(boardId) ? [...this.selected] : [boardId];
+			e.dataTransfer?.setData(DRAG_BOARD, ids.join("\n"));
 			if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
 			el.addClass("is-moving");
 		});
@@ -338,23 +361,96 @@ export class HomePage {
 		el.addEventListener("dragleave", () => el.removeClass("is-drop-target"));
 		el.addEventListener("drop", (e) => {
 			el.removeClass("is-drop-target");
-			const id = e.dataTransfer?.getData(DRAG_BOARD);
-			if (!id) return;
+			const ids = e.dataTransfer?.getData(DRAG_BOARD);
+			if (!ids) return;
 			e.preventDefault();
-			this.moveBoard(id, groupId);
+			this.moveBoards(ids.split("\n"), groupId);
 		});
 	}
 
-	/** Put a board into a group (null = no group) and say so. */
-	moveBoard(boardId: string, groupId: string | null) {
-		const b = this.host.store.get(boardId);
-		if (!b || (groupOfBoard(this.s, boardId)?.id ?? null) === groupId) return;
-		setBoardGroup(this.s, boardId, groupId);
+	/** Put boards into a group (null = no group) and say so. */
+	moveBoards(ids: string[], groupId: string | null) {
+		const boards = ids.map((id) => this.host.store.get(id)).filter((b): b is Board => !!b && (groupOfBoard(this.s, b.id)?.id ?? null) !== groupId);
+		if (!boards.length) return;
+		for (const b of boards) setBoardGroup(this.s, b.id, groupId);
 		this.save();
 		const g = this.s.boardGroups.find((x) => x.id === groupId);
-		new Notice(g ? `Moved "${b.name}" into "${g.name}".` : `"${b.name}" is no longer in a group.`);
+		const what = boards.length === 1 ? `"${boards[0].name}"` : `${boards.length} boards`;
+		new Notice(g ? `Moved ${what} into "${g.name}".` : `${what} ${boards.length === 1 ? "is" : "are"} no longer in a group.`);
+		this.selected.clear();
 		this.render();
 		this.host.renderTabs();
+	}
+
+	// ----- selecting board tiles -----
+	/** Click selects one board; Cmd/Ctrl-click adds or removes it; Shift-click selects a run from the last one clicked. */
+	private clickTile(e: MouseEvent, id: string, order: Board[]) {
+		const ids = order.map((b) => b.id);
+		if (e.shiftKey && this.anchor && ids.includes(this.anchor)) {
+			const [a, z] = [ids.indexOf(this.anchor), ids.indexOf(id)].sort((x, y) => x - y);
+			if (!(e.metaKey || e.ctrlKey)) this.selected.clear();
+			for (const x of ids.slice(a, z + 1)) this.selected.add(x);
+		} else if (e.metaKey || e.ctrlKey) {
+			if (this.selected.has(id)) this.selected.delete(id); else this.selected.add(id);
+			this.anchor = id;
+		} else {
+			this.selected = new Set([id]);
+			this.anchor = id;
+		}
+		this.paintSelection();
+	}
+	/** Show which tiles are selected, and the count and Move button in the toolbar. */
+	private paintSelection() {
+		const el = this.main;
+		if (!el) return;
+		const shown = new Set<string>();
+		el.querySelectorAll<HTMLElement>(".ib-home .ib-thumb[data-board]").forEach((t) => {
+			shown.add(t.dataset.board!);
+			t.toggleClass("is-selected", this.selected.has(t.dataset.board!));
+		});
+		for (const id of [...this.selected]) if (!shown.has(id)) this.selected.delete(id);
+		const info = el.querySelector<HTMLElement>(".ib-sel-info");
+		if (!info) return;
+		const n = this.selected.size;
+		info.toggleClass("is-shown", n > 1);
+		info.querySelector(".ib-sel-count")?.setText(`${n} selected`);
+	}
+	/** Drag on an empty part of the page to draw a box; boards it touches are selected (Cmd/Ctrl or Shift adds to the selection). */
+	private marquee(home: HTMLElement) {
+		home.addEventListener("mousedown", (e) => {
+			if (e.button !== 0 || (e.target as HTMLElement).closest(".ib-thumb, .ib-crumb, input, button, a")) return;
+			home.focus({ preventScroll: true });
+			e.preventDefault();
+			const doc = home.ownerDocument;
+			const add = e.metaKey || e.ctrlKey || e.shiftKey;
+			const base = add ? new Set(this.selected) : new Set<string>();
+			const x0 = e.clientX, y0 = e.clientY;
+			let box: HTMLElement | null = null;
+			const move = (ev: MouseEvent) => {
+				const l = Math.min(x0, ev.clientX), t = Math.min(y0, ev.clientY), r = Math.max(x0, ev.clientX), b = Math.max(y0, ev.clientY);
+				if (!box && r - l < 4 && b - t < 4) return;
+				const hr = home.getBoundingClientRect();
+				box ??= home.createDiv({ cls: "ib-marquee" });
+				box.style.setProperty("--ib-mq-l", `${l - hr.left + home.scrollLeft}px`);
+				box.style.setProperty("--ib-mq-t", `${t - hr.top + home.scrollTop}px`);
+				box.style.setProperty("--ib-mq-w", `${r - l}px`);
+				box.style.setProperty("--ib-mq-h", `${b - t}px`);
+				this.selected = new Set(base);
+				home.querySelectorAll<HTMLElement>(".ib-thumb[data-board]").forEach((tile) => {
+					const q = tile.getBoundingClientRect();
+					if (q.right >= l && q.left <= r && q.bottom >= t && q.top <= b) this.selected.add(tile.dataset.board!);
+				});
+				this.paintSelection();
+			};
+			const up = () => {
+				doc.removeEventListener("mousemove", move);
+				doc.removeEventListener("mouseup", up);
+				if (box) box.remove();
+				else if (!add) { this.selected.clear(); this.paintSelection(); } // a plain click on empty space clears the selection
+			};
+			doc.addEventListener("mousemove", move);
+			doc.addEventListener("mouseup", up);
+		});
 	}
 
 	// ----- menus and actions -----
@@ -362,25 +458,37 @@ export class HomePage {
 		e.preventDefault();
 		e.stopPropagation();
 		const m = new Menu();
+		if (this.selected.has(b.id) && this.selected.size > 1) {
+			const ids = [...this.selected];
+			const n = ids.length;
+			m.addItem((i) => i.setTitle(`Open ${n} boards`).setIcon("layers|copy").onClick(() => this.host.openAll(ids)));
+			m.addItem((i) => i.setTitle(`Move ${n} boards to group…`).setIcon("folder-input|folder").onClick(() => this.pickGroup(e, ids)));
+			if (ids.some((id) => groupOfBoard(this.s, id))) m.addItem((i) => i.setTitle(`Take ${n} boards out of their group`).setIcon("folder-minus|folder-x").onClick(() => this.moveBoards(ids, null)));
+			m.showAtMouseEvent(e);
+			return;
+		}
+		if (!this.selected.has(b.id)) { this.selected = new Set([b.id]); this.anchor = b.id; this.paintSelection(); }
 		const inGroup = groupOfBoard(this.s, b.id);
 		m.addItem((i) => i.setTitle("Open").setIcon("folder-open").onClick(() => this.host.show(b.id)));
 		m.addItem((i) => i.setTitle("Rename board…").setIcon("pencil").onClick(() => this.host.renameBoard(b.id)));
-		m.addItem((i) => i.setTitle("Move to group…").setIcon("folder-input|folder").onClick(() => this.pickGroup(e, b)));
-		if (inGroup) m.addItem((i) => i.setTitle(`Take out of "${inGroup.name}"`).setIcon("folder-minus|folder-x").onClick(() => this.moveBoard(b.id, null)));
+		m.addItem((i) => i.setTitle("Move to group…").setIcon("folder-input|folder").onClick(() => this.pickGroup(e, [b.id])));
+		if (inGroup) m.addItem((i) => i.setTitle(`Take out of "${inGroup.name}"`).setIcon("folder-minus|folder-x").onClick(() => this.moveBoards([b.id], null)));
 		m.addItem((i) => i.setTitle("Delete board…").setIcon("trash-2").onClick(() => this.host.deleteBoard(b.id)));
 		m.addSeparator();
 		m.addItem((i) => i.setTitle("New board…").setIcon("plus").onClick(() => this.newBoard()));
 		m.showAtMouseEvent(e);
 	}
-	/** A second menu, where the first one was, listing the groups to move a board to. */
-	private pickGroup(e: MouseEvent, b: Board) {
-		const now = groupOfBoard(this.s, b.id)?.id ?? null;
+	/** A second menu, where the first one was, listing the groups to move boards to. */
+	private pickGroup(e: MouseEvent, ids: string[]) {
+		if (!ids.length) return;
+		const where = new Set(ids.map((id) => groupOfBoard(this.s, id)?.id ?? null));
+		const now = where.size === 1 ? [...where][0] : undefined; // ticked only when they are all in the same place
 		const m = new Menu();
 		for (const g of sortedGroups(this.s))
-			m.addItem((i) => i.setTitle(g.name).setIcon("folder").setChecked(g.id === now).onClick(() => this.moveBoard(b.id, g.id)));
-		m.addItem((i) => i.setTitle("Not in a group").setIcon("home|layout-grid").setChecked(now === null).onClick(() => this.moveBoard(b.id, null)));
+			m.addItem((i) => i.setTitle(g.name).setIcon("folder").setChecked(g.id === now).onClick(() => this.moveBoards(ids, g.id)));
+		m.addItem((i) => i.setTitle("Not in a group").setIcon("home|layout-grid").setChecked(now === null).onClick(() => this.moveBoards(ids, null)));
 		m.addSeparator();
-		m.addItem((i) => i.setTitle("New group…").setIcon("folder-plus").onClick(() => this.newGroup((g) => this.moveBoard(b.id, g.id))));
+		m.addItem((i) => i.setTitle("New group…").setIcon("folder-plus").onClick(() => this.newGroup((g) => this.moveBoards(ids, g.id))));
 		m.showAtMouseEvent(e);
 	}
 	private groupMenu(e: MouseEvent, g: BoardGroup) {

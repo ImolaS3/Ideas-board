@@ -9,6 +9,7 @@
 - A list of groups and their boards down the left of Home. Click a group to show it, or a board to open it. Hide it with the arrows at its top, and show it again with the first toolbar button.
 - Tabs of boards in a group get a stripe in the group's colour.
 - A new board joins the group you're in.
+- Select several boards on Home at once: Cmd-click (Ctrl-click on Windows) to add or remove one, Shift-click to select a run, drag a box from an empty spot, or Cmd+A for all. Drag any of them, or right-click, to move them all to a group together.
 
 ## 1.1.1
 
